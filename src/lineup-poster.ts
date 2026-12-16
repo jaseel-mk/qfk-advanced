@@ -1,7 +1,7 @@
 type PosterPlayer={name:string;side:string;starter:boolean;position:string;x:number;y:number};
 type PosterSettings={homeName:string;awayName:string;homeFormation:string;awayFormation:string};
 type MatchDetails=Record<string,unknown>;
-async function loadImage(src:string){const image=new Image();image.src=src;await image.decode();return image}
+async function loadImage(src:string){const image=new Image();image.decoding='async';image.src=src;try{await image.decode()}catch{throw new Error('Unable to load poster artwork. Check your connection and try again.')}return image}
 export async function exportPoster(players:PosterPlayer[],settings:PosterSettings,match:MatchDetails){
  if(!players.some(p=>p.starter&&['HOME','AWAY'].includes(p.side)))throw new Error('Assign players to a team before exporting the poster.');
  const [background,jerseys]=await Promise.all([
@@ -47,6 +47,9 @@ export async function exportPoster(players:PosterPlayer[],settings:PosterSetting
   if(!bench.length)text('—',left+340,871,280,22);
   bench.forEach((p,i)=>{const col=i%columns,row=Math.floor(i/columns),x=left+193+col*160,y=830+row*height;shirt(x+18,y,Math.min(43,height-2),index);text(p.name,x+45,y+height/2,columns===1?240:112,Math.min(22,height*.6),'#fff','left')});
  });
- return canvas.toDataURL('image/png');
+ // A Blob URL avoids the size limits browsers place on multi-megabyte data: URLs, which made the download silently fail.
+ const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('Unable to generate the poster image.');
+ return URL.createObjectURL(blob);
 }
 
