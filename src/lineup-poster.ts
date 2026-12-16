@@ -1,7 +1,8 @@
 type PosterPlayer={name:string;side:string;starter:boolean;position:string;x:number;y:number};
 type PosterSettings={homeName:string;awayName:string;homeFormation:string;awayFormation:string};
 type MatchDetails=Record<string,unknown>;
-async function loadImage(src:string){const image=new Image();image.src=src;await image.decode();return image}
+// onload instead of image.decode(): decode() rejects with EncodingError for large images in some browsers (notably Safari/iOS).
+function loadImage(src:string){return new Promise<HTMLImageElement>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Unable to load poster artwork. Check your connection and try again.'));image.src=src})}
 export async function exportPoster(players:PosterPlayer[],settings:PosterSettings,match:MatchDetails){
  if(!players.some(p=>p.starter&&['HOME','AWAY'].includes(p.side)))throw new Error('Assign players to a team before exporting the poster.');
  const [background,jerseys]=await Promise.all([
@@ -15,7 +16,8 @@ export async function exportPoster(players:PosterPlayer[],settings:PosterSetting
   while(ctx.measureText(value).width>width&&size>8){size--;ctx.font=`800 ${size}px "Arial Narrow", Arial, sans-serif`}
   ctx.fillText(value,x,y,width);
  }
- function rounded(x:number,y:number,w:number,h:number,color:string,r=6){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+ // Drawn with arcTo because ctx.roundRect is missing in Safari < 16 and Firefox < 112.
+ function rounded(x:number,y:number,w:number,h:number,color:string,r=6){r=Math.min(r,w/2,h/2);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill()}
  function shirt(x:number,y:number,size:number,team:number,goalkeeper=false){
   // Reference poster artwork: black/white outfield kits and green/yellow keepers.
   const crops=[[.035,.045,.44,.45],[.518,.045,.445,.45],[.035,.52,.445,.455],[.52,.52,.445,.455]];
@@ -47,6 +49,9 @@ export async function exportPoster(players:PosterPlayer[],settings:PosterSetting
   if(!bench.length)text('—',left+340,871,280,22);
   bench.forEach((p,i)=>{const col=i%columns,row=Math.floor(i/columns),x=left+193+col*160,y=830+row*height;shirt(x+18,y,Math.min(43,height-2),index);text(p.name,x+45,y+height/2,columns===1?240:112,Math.min(22,height*.6),'#fff','left')});
  });
- return canvas.toDataURL('image/png');
+ // A blob URL instead of a multi-megabyte data: URL, which mobile browsers often fail to download.
+ const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('Your browser could not create the poster image.');
+ return URL.createObjectURL(blob);
 }
 
