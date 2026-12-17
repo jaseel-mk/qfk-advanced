@@ -1,59 +1,240 @@
-import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
-import {balancePlayers,fillSlots,formationSlots} from './lineup-positions';
+import {useEffect,useMemo,useState} from 'react';
+import {balanceByRating,DEFAULT_RATING,effectiveRating,fillSlots,formationSlots} from './lineup-positions';
 import {exportPoster} from './lineup-poster';
 import {api} from './api-client';
-import {Users,Shirt,Scale,Save,Download,RotateCcw,GripVertical,UserPlus,Settings as SettingsIcon} from 'lucide-react';
+import {Download,RotateCcw,Save,Scale,Search,Settings as SettingsIcon,X} from 'lucide-react';
 import type {Row} from './operations';
-type Player={registrationId:string;name:string;guest:boolean;side:string;position:string;preferredPosition:string;starter:boolean;x:number;y:number;shirtNumber:number};
+import './lineup-builder.css';
+
+type Side='HOME'|'AWAY';
+type Player={registrationId:string;name:string;guest:boolean;side:string;position:string;preferredPosition:string;starter:boolean;x:number;y:number;shirtNumber:number;rating:number|null};
 type Settings={starterLimit:number;homeName:string;awayName:string;homeColor:string;awayColor:string;homeFormation:string;awayFormation:string};
+type Slot=ReturnType<typeof formationSlots>[number];
+type Target={side:Side;slot:number}|{side:Side;bench:true}|null;
 type Props={match:Row;matchId:string;players:Row[];busy:boolean;onSaved:()=>void};
+
+const SIDES:Side[]=['HOME','AWAY'];
 const defaults:Settings={starterLimit:7,homeName:'Home squad',awayName:'Away squad',homeColor:'#801735',awayColor:'#475463',homeFormation:'2-3-1',awayFormation:'2-3-1'};
-const positions=['GOALKEEPER','DEFENDER','MIDFIELDER','FORWARD','UTILITY'];
 const presets:Record<number,string[]>={2:['1'],3:['1-1'],4:['1-1-1','2-1'],5:['1-2-1','2-1-1'],6:['2-2-1','1-3-1'],7:['2-3-1','3-2-1'],8:['2-3-2','3-2-2'],9:['3-3-2','3-2-3'],10:['3-3-3','4-3-2'],11:['4-3-3','4-4-2','3-5-2']};
 const validFormation=(value:string,limit:number)=>/^[1-9](?:-[1-9]){0,5}$/.test(value)&&value.split('-').reduce((n,v)=>n+Number(v),0)===limit-1;
-export function SquadBoard({match,matchId,players,busy,onSaved}:Props){
- const [list,setList]=useState<Player[]>([]),[settings,setSettings]=useState<Settings>(defaults),[selected,setSelected]=useState<string|null>(null),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[search,setSearch]=useState(''),[poster,setPoster]=useState('');
- const [loading,setLoading]=useState(true),[exporting,setExporting]=useState(false);
- const [custom,setCustom]=useState({HOME:'',AWAY:''});
- const playerSnapshot=JSON.stringify(players);
- const suppressClick=useRef(false);
- const drag=useRef<{id:string;startX:number;startY:number;moved:boolean}|null>(null);
- useEffect(()=>{let active=true;setLoading(true);setDirty(false);setSelected(null);setError('');
-  const initial:Player[]=players.map((r,i)=>({registrationId:String(r.id),name:String(r.player_name),guest:Boolean(r.guest_name),side:String(r.side??'UNASSIGNED'),position:String(r.position??'UTILITY'),preferredPosition:String(r.preferred_position??'UTILITY'),starter:r.starter!==false,x:Number(r.pitch_x??50),y:Number(r.pitch_y??50),shirtNumber:Number(r.shirt_number??i%99+1)}));setList(initial);
-  api.operations<Row>(`/manage/matches/${matchId}/builder`).then(s=>{if(!active)return;const limit=Math.min(11,Math.max(Number(s.starter_limit),...['HOME','AWAY'].map(side=>initial.filter(p=>p.side===side&&p.starter).length))),homeFormation=validFormation(String(s.home_formation),limit)?String(s.home_formation):presets[limit][0],awayFormation=validFormation(String(s.away_formation),limit)?String(s.away_formation):presets[limit][0];setSettings({starterLimit:limit,homeName:String(s.home_name),awayName:String(s.away_name),homeColor:String(s.home_color),awayColor:String(s.away_color),homeFormation,awayFormation});
-   let arranged=initial,changed=limit!==Number(s.starter_limit);for(const side of ['HOME','AWAY']){const starters=initial.filter(p=>p.side===side&&p.starter);if(starters.length>1&&starters.every(p=>p.x===50&&p.y===50)){arranged=formation(side,side==='HOME'?homeFormation:awayFormation,arranged);changed=true}}if(changed){setList(arranged);setDirty(true)}
-  }).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[matchId,playerSnapshot]);
- const disabled=busy||saving||loading;
- function update(next:Player[]){setList(next);setDirty(true);setError('')}
- function assign(id:string,side:string,starter:boolean,x=50,y=50){const p=list.find(p=>p.registrationId===id);if(!p||disabled)return;if(side!=='UNASSIGNED'&&starter&&list.filter(q=>q.registrationId!==id&&q.side===side&&q.starter).length>=settings.starterLimit){setError(`This team already has ${settings.starterLimit} starters. Use its substitute bench.`);return}update(list.map(q=>q.registrationId===id?{...q,side,starter,x,y}:q));setSelected(null)}
- function changeSettings(p:Partial<Settings>){
-  if(p.starterLimit){const limit=p.starterLimit,homeFormation=presets[limit][0],awayFormation=presets[limit][0],counts={HOME:0,AWAY:0};const next=list.map(q=>({...q,starter:q.side==='HOME'||q.side==='AWAY'?q.starter&&++counts[q.side]<=limit:q.starter}));setSettings(v=>({...v,...p,homeFormation,awayFormation}));setCustom({HOME:'',AWAY:''});update(formation('AWAY',awayFormation,formation('HOME',homeFormation,next)));return}
-  setSettings(v=>({...v,...p}));setDirty(true);setError('')
- }
- function applyFormation(side:'HOME'|'AWAY',value:string){const clean=value.trim();if(!validFormation(clean,settings.starterLimit)){setError(`Formation must total ${settings.starterLimit-1} outfield players, plus one goalkeeper. Example: ${presets[settings.starterLimit][0]}.`);return}changeSettings(side==='HOME'?{homeFormation:clean}:{awayFormation:clean});update(formation(side,clean))}
-
- async function save(){setSaving(true);setError('');try{await api.operations(`/manage/matches/${matchId}/builder`,'PUT',{...settings,players:list.map(({name,guest,preferredPosition,...p})=>p)});setDirty(false);onSaved()}catch(e){setError(e instanceof Error?e.message:'Unable to save lineup')}finally{setSaving(false)}}
- function formation(side:string,value:string,base=list){const {assigned}=fillSlots(base.filter(p=>p.side===side&&p.starter),formationSlots(value,side));const mapped=new Map(assigned.map(p=>[p.registrationId,p]));return base.map(p=>mapped.get(p.registrationId)??p)}
- function shuffle(){update(balancePlayers([...list].sort(()=>Math.random()-.5),settings.homeFormation,settings.awayFormation))}
- function pointerDown(e:ReactPointerEvent,id:string){if(disabled||e.button!==0)return;suppressClick.current=false;drag.current={id,startX:e.clientX,startY:e.clientY,moved:false};e.currentTarget.setPointerCapture(e.pointerId)}
- function pointerMove(e:ReactPointerEvent){if(drag.current&&Math.hypot(e.clientX-drag.current.startX,e.clientY-drag.current.startY)>5)drag.current.moved=true}
- function pointerUp(e:ReactPointerEvent){const d=drag.current;drag.current=null;if(!d||!d.moved)return;suppressClick.current=true;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-lineup-zone]');if(!target)return;const zone=target.dataset.lineupZone!,rect=target.getBoundingClientRect();assign(d.id,target.dataset.side??'UNASSIGNED',zone==='pitch',Math.max(12,Math.min(88,100*(e.clientX-rect.left)/rect.width)),Math.max(8,Math.min(92,100*(e.clientY-rect.top)/rect.height)))}
- const token=(p:Player,color:string)=><button disabled={disabled} className={'lb-token'+(selected===p.registrationId?' selected':'')} onPointerDown={e=>pointerDown(e,p.registrationId)} onPointerMove={pointerMove} onPointerUp={pointerUp} onClick={()=>{if(suppressClick.current){suppressClick.current=false;return}setSelected(p.registrationId)}} aria-label={`Select ${p.name}`}><span className="lb-number" style={{background:color}}>{String(p.shirtNumber).padStart(2,'0')}</span><span aria-hidden="true" className={'lb-jersey '+(p.side==='AWAY'?'away':'home')+(p.position==='GOALKEEPER'?' goalkeeper':'')}><img src={`${import.meta.env.BASE_URL}qfk-poster-jerseys.png`} alt="" draggable={false}/><b>{p.shirtNumber}</b></span><span className="lb-token-name">{p.name}<small className="lb-role">{p.position.toLowerCase().replace(/^./,c=>c.toUpperCase())}</small></span><small className={'cc-badge status-'+(p.guest?'guest':'member')}>{p.guest?'Guest':'Member'}</small><GripVertical className="lb-grip" size={16}/></button>;
- async function exportLineup(){setExporting(true);setError('');try{setPoster(await exportPoster(list,settings,match))}catch(e){setError(e instanceof Error?e.message:'Unable to export poster')}finally{setExporting(false)}}
- useEffect(()=>()=>{if(poster)URL.revokeObjectURL(poster)},[poster]);
- const picked=list.find(p=>p.registrationId===selected);
- return <section className="lineup-builder lb-reference">
- {error&&<p className="cc-error" role="alert">{error}</p>}
- {poster&&<div className="cc-modal-backdrop" onClick={()=>setPoster('')}><section className="lb-poster-preview" role="dialog" aria-modal="true" aria-label="Match poster preview" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape')setPoster('');if(e.key==='Tab'){const nodes=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href]'));const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}}}><header><h2>Match poster</h2><button autoFocus className="secondary" onClick={()=>setPoster('')}>Close</button><a className="primary" href={poster} download={'qfk-match-'+String(match.match_number)+'.png'}>Download PNG</a></header><img src={poster} alt="Match poster with team players, positions, venue and Qatar date and time"/></section></div>}<div className="lb-toolbar"><label>Players per team<select aria-label="Players per team" disabled={disabled} value={settings.starterLimit} onChange={e=>changeSettings({starterLimit:Number(e.target.value)})}>{Array.from({length:10},(_,i)=>i+2).map(n=><option key={n} value={n}>{n}</option>)}</select></label><span className="lb-toolbar-spacer"/><button className="secondary" disabled={disabled} onClick={shuffle}><Scale size={17}/>Balance teams</button><button className="primary" disabled={disabled||!dirty} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':dirty?'Save lineup':'Lineup saved'}</button><details className="lb-more"><summary>More</summary><button className="secondary" disabled={disabled} onClick={()=>update(list.map(p=>({...p,side:'UNASSIGNED',starter:false})))}><RotateCcw size={15}/>Reset teams</button><button className="secondary" disabled={loading||exporting} onClick={()=>void exportLineup()}><Download size={15}/>{exporting?'Preparing poster…':'Export match poster'}</button></details></div>
- <p className="lb-instructions">Drag players between squads and benches, or select a player and use the assignment controls. Formations include one goalkeeper. Save lineup to keep your changes.</p>
-{picked&&<div className="lb-selected"><strong>{picked.name}</strong><label>Shirt number<input disabled={disabled} type="number" min="1" max="99" value={picked.shirtNumber} onChange={e=>{const n=Number(e.target.value);if(n>=1&&n<=99)update(list.map(p=>p.registrationId===selected?{...p,shirtNumber:n}:p))}}/></label><label>Position<select disabled={disabled} value={picked.position} onChange={e=>update(list.map(p=>p.registrationId===selected?{...p,position:e.target.value}:p))}>{positions.map(p=><option key={p}>{p}</option>)}</select></label><button className="secondary" disabled={disabled} onClick={()=>assign(picked.registrationId,'HOME',true)}>Home pitch</button><button className="secondary" disabled={disabled} onClick={()=>assign(picked.registrationId,'AWAY',true)}>Away pitch</button><button className="secondary" disabled={disabled} onClick={()=>assign(picked.registrationId,'HOME',false)}>Home bench</button><button className="secondary" disabled={disabled} onClick={()=>assign(picked.registrationId,'AWAY',false)}>Away bench</button><button className="secondary" disabled={disabled} onClick={()=>assign(picked.registrationId,'UNASSIGNED',false)}>Return to available</button><button className="secondary" onClick={()=>setSelected(null)}>Close</button></div>}<div className="lb-layout">
- {(['HOME','AWAY'] as const).map(side=>{const home=side==='HOME',squad=list.filter(p=>p.side===side),color=home?settings.homeColor:settings.awayColor,current=home?settings.homeFormation:settings.awayFormation;return <article className="lb-team" key={side}>
- <div className="lb-card-title"><Shirt size={24} fill={color} color={color}/><h2>{home?settings.homeName:settings.awayName}<small>· {squad.length} players</small></h2></div>
- <div className="lb-team-controls"><label>Formation<select aria-label={'Formation for '+side.toLowerCase()} disabled={disabled} value={current} onChange={e=>applyFormation(side,e.target.value)}>{[...new Set([...presets[settings.starterLimit],current])].map(f=><option key={f} value={f}>{f}</option>)}</select></label><details className="lb-custom"><summary>Custom formation</summary><form onSubmit={e=>{e.preventDefault();applyFormation(side,custom[side])}}><label>Formation (defence to attack)<input aria-label={'Custom formation for '+side.toLowerCase()} value={custom[side]} disabled={disabled} placeholder={presets[settings.starterLimit][0]} maxLength={11} onChange={e=>setCustom(v=>({...v,[side]:e.target.value}))}/></label><small>Outfield total: {settings.starterLimit-1} + 1 goalkeeper</small><button className="secondary" disabled={disabled}>Apply formation</button></form></details><details className="lb-squad-settings"><summary aria-label={'Settings for '+side.toLowerCase()+' squad'}><SettingsIcon size={15}/></summary><label>Squad name<input aria-label={home?'Home squad name':'Away squad name'} disabled={disabled} value={home?settings.homeName:settings.awayName} maxLength={80} onChange={e=>changeSettings(home?{homeName:e.target.value}:{awayName:e.target.value})}/></label><label>Shirt color<input type="color" aria-label={home?'Home shirt color':'Away shirt color'} disabled={disabled} value={color} onChange={e=>changeSettings(home?{homeColor:e.target.value}:{awayColor:e.target.value})}/></label></details></div>
- <div className="lb-team-content"><div className={'lb-pitch'+(selected?' accepting':'')} data-lineup-zone="pitch" data-side={side} onClick={e=>{if(selected){const r=e.currentTarget.getBoundingClientRect();assign(selected,side,true,Math.max(12,Math.min(88,100*(e.clientX-r.left)/r.width)),Math.max(8,Math.min(92,100*(e.clientY-r.top)/r.height)))}}}><svg className="lb-markings" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="96" height="146"/><path d="M2 75H98"/><circle cx="50" cy="75" r="12"/><circle cx="50" cy="75" r=".5"/><path d="M24 2V27H76V2M37 2V12H63V2M24 148V123H76V148M37 148V138H63V148"/><path d="M38 27Q50 43 62 27M38 123Q50 107 62 123"/></svg>{squad.filter(p=>p.starter).map(p=><div className="lb-on-pitch" key={p.registrationId} style={{left:p.x+'%',top:p.y+'%'}} onClick={e=>e.stopPropagation()}>{token(p,color)}</div>)}{!squad.some(p=>p.starter)&&<div className="lb-pitch-empty">Select or drag players to the pitch</div>}</div>
- <div className={'lb-bench'+(selected?' accepting':'')} data-lineup-zone="bench" data-side={side} onClick={()=>{if(selected)assign(selected,side,false)}}><h3>Bench ({squad.filter(p=>!p.starter).length})</h3><div>{squad.filter(p=>!p.starter).map(p=><div key={p.registrationId} onClick={e=>e.stopPropagation()}>{token(p,color)}<button disabled={disabled} className="lb-return" aria-label={'Return '+p.name+' to available'} onClick={()=>assign(p.registrationId,'UNASSIGNED',false)}>↩</button></div>)}</div>{!squad.some(p=>!p.starter)&&<p>Drop or tap here to add substitutes</p>}</div></div>
- <p className="lb-squad-count">{squad.filter(p=>p.starter).length} / {settings.starterLimit} starters · {squad.filter(p=>!p.starter).length} substitutes</p></article>})}
- <aside className="lb-available" data-lineup-zone="available" onClick={()=>{if(selected)assign(selected,'UNASSIGNED',false)}}><h2><Users size={21}/>Unassigned players ({list.filter(p=>p.side==='UNASSIGNED').length})</h2><input aria-label="Search available players" placeholder="Search players…" value={search} onClick={e=>e.stopPropagation()} onChange={e=>setSearch(e.target.value)}/>{list.filter(p=>p.side==='UNASSIGNED'&&p.name.toLowerCase().includes(search.toLowerCase())).map(p=><div key={p.registrationId} onClick={e=>e.stopPropagation()}>{token(p,p.guest?'#56616b':'#801735')}<button className="secondary lb-assign" disabled={disabled} onClick={()=>setSelected(p.registrationId)}><UserPlus size={14}/>Assign to team</button></div>)}{!list.some(p=>p.side==='UNASSIGNED')&&<p>All players assigned. Return players from either squad here.</p>}</aside>
- </div></section>
+const SHORT:Record<string,string>={GOALKEEPER:'GK',DEFENDER:'DEF',MIDFIELDER:'MID',FORWARD:'FWD',UTILITY:'UTL'};
+const LINES=['GOALKEEPER','DEFENDER','MIDFIELDER','FORWARD'];
+const FILTERS=['ALL',...LINES];
+const GK_KIT:Record<Side,string>={HOME:'#2fbf71',AWAY:'#f6c850'};
+const near=(a:number,b:number)=>Math.abs(a-b)<0.5;
+const firstName=(name:string)=>name.trim().split(/\s+/)[0];
+const average=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
+// Pick dark or white text for a shirt colour so the number stays readable.
+function inkOn(hex:string){
+ const n=parseInt(hex.slice(1),16),[r,g,b]=[n>>16&255,n>>8&255,n&255].map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4});
+ return .2126*r+.7152*g+.0722*b>.4?'#0b1620':'#ffffff';
+}
+// Saved positions are per team, portrait (GK at y≈88). The pitch shows both teams facing each other:
+// side by side on wide screens, home at the bottom and away at the top on phones.
+function toPitch(side:Side,x:number,y:number,upright:boolean){
+ // Keeper (y 88) near the goal line, forwards (y 14) a step short of halfway so the teams never overlap.
+ const depth=6+Math.max(0,88-y)*(32/74);
+ // Upright: rows sit further apart (keeper 8%, forwards 44%) so names never touch the next row.
+ const tall=8+Math.max(0,88-y)*(36/74);
+ if(upright)return side==='HOME'?{left:x,top:100-tall}:{left:100-x,top:tall};
+ return side==='HOME'?{left:depth,top:x}:{left:100-depth,top:100-x};
+}
+const PHONE='(max-width: 640px)';
+function usePhone(){
+ const [phone,setPhone]=useState(()=>typeof window!=='undefined'&&window.matchMedia(PHONE).matches);
+ useEffect(()=>{const q=window.matchMedia(PHONE),on=()=>setPhone(q.matches);q.addEventListener('change',on);return()=>q.removeEventListener('change',on)},[]);
+ return phone;
 }
 
+function Shirt({fill,number,size=54}:{fill:string;number:number|string;size?:number}){
+ return <svg className="lx-shirt" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+  <path d="M16 5 24 9 32 5 44 11 40 22 34 20 34 44 14 44 14 20 8 22 4 11Z" fill={fill} stroke="#ffffffcc" strokeWidth="2" strokeLinejoin="round"/>
+  <text x="24" y="35" textAnchor="middle" fontSize="14" fontWeight="700" fill={inkOn(fill)}>{number}</text>
+ </svg>;
+}
+
+export function SquadBoard({match,matchId,players,busy,onSaved}:Props){
+ const [list,setList]=useState<Player[]>([]);
+ const [settings,setSettings]=useState<Settings>(defaults);
+ const [selected,setSelected]=useState<string|null>(null);
+ const [dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[loading,setLoading]=useState(true),[exporting,setExporting]=useState(false);
+ const [error,setError]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState('ALL'),[poster,setPoster]=useState('');
+ const [custom,setCustom]=useState({HOME:'',AWAY:''});
+ const playerSnapshot=JSON.stringify(players);
+ const upright=usePhone();
+
+ useEffect(()=>{let active=true;setLoading(true);setDirty(false);setSelected(null);setError('');
+  const initial:Player[]=players.map((r,i)=>({registrationId:String(r.id),name:String(r.player_name),guest:Boolean(r.guest_name),side:String(r.side??'UNASSIGNED'),position:String(r.position??'UTILITY'),preferredPosition:String(r.preferred_position??'UTILITY'),starter:r.starter!==false,x:Number(r.pitch_x??50),y:Number(r.pitch_y??50),shirtNumber:Number(r.shirt_number??i%99+1),rating:r.rating==null?null:Number(r.rating)}));
+  setList(initial);
+  api.operations<Row>(`/manage/matches/${matchId}/builder`).then(s=>{if(!active)return;
+   const limit=Math.min(11,Math.max(Number(s.starter_limit),...SIDES.map(side=>initial.filter(p=>p.side===side&&p.starter).length)));
+   const homeFormation=validFormation(String(s.home_formation),limit)?String(s.home_formation):presets[limit][0];
+   const awayFormation=validFormation(String(s.away_formation),limit)?String(s.away_formation):presets[limit][0];
+   setSettings({starterLimit:limit,homeName:String(s.home_name),awayName:String(s.away_name),homeColor:String(s.home_color),awayColor:String(s.away_color),homeFormation,awayFormation});
+   // Starters saved off the formation grid (older free-placement lineups) are snapped onto it.
+   let arranged=initial,changed=limit!==Number(s.starter_limit);
+   for(const side of SIDES){const f=side==='HOME'?homeFormation:awayFormation,grid=formationSlots(f,side),starters=initial.filter(p=>p.side===side&&p.starter);
+    if(starters.some(p=>!grid.some(g=>near(g.x,p.x)&&near(g.y,p.y)))){arranged=formation(side,f,arranged);changed=true}}
+   if(changed){setList(arranged);setDirty(true)}
+  }).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});
+  return()=>{active=false}},[matchId,playerSnapshot]);
+ useEffect(()=>()=>{if(poster)URL.revokeObjectURL(poster)},[poster]);
+
+ const disabled=busy||saving||loading;
+ const formationOf=(side:Side)=>side==='HOME'?settings.homeFormation:settings.awayFormation;
+ const nameOf=(side:Side)=>side==='HOME'?settings.homeName:settings.awayName;
+ const colorOf=(side:Side)=>side==='HOME'?settings.homeColor:settings.awayColor;
+ const slotsOf=(side:Side)=>formationSlots(formationOf(side),side);
+ const occupant=(side:Side,slot:Slot,source=list)=>source.find(p=>p.side===side&&p.starter&&near(p.x,slot.x)&&near(p.y,slot.y));
+ const picked=list.find(p=>p.registrationId===selected)??null;
+
+ function update(next:Player[]){setList(next);setDirty(true);setError('')}
+ function formation(side:string,value:string,base=list){const {assigned,remaining}=fillSlots(base.filter(p=>p.side===side&&p.starter),formationSlots(value,side));const mapped=new Map([...assigned,...remaining.map(p=>({...p,starter:false}))].map(p=>[p.registrationId,p]));return base.map(p=>mapped.get(p.registrationId)??p)}
+ function place(id:string,target:Target){
+  const mover=list.find(p=>p.registrationId===id);if(!mover||disabled)return;
+  let next:Player[];
+  if(target&&'slot' in target){
+   const slot=slotsOf(target.side)[target.slot],other=occupant(target.side,slot);
+   next=list.map(p=>{
+    if(p.registrationId===id)return {...p,side:target.side,starter:true,x:slot.x,y:slot.y,position:slot.position};
+    // The player already there swaps into the mover's old place (pitch spot, bench or pool).
+    if(other&&other.registrationId!==id&&p.registrationId===other.registrationId)return {...p,side:mover.side,starter:mover.starter,x:mover.x,y:mover.y,position:mover.starter?mover.position:p.position};
+    return p;
+   });
+  }else if(target)next=list.map(p=>p.registrationId===id?{...p,side:target.side,starter:false}:p);
+  else next=list.map(p=>p.registrationId===id?{...p,side:'UNASSIGNED',starter:false}:p);
+  update(next);setSelected(null);
+ }
+ function changeSettings(p:Partial<Settings>){
+  if(p.starterLimit){const limit=p.starterLimit,f=presets[limit][0],counts={HOME:0,AWAY:0};const next=list.map(q=>({...q,starter:q.side==='HOME'||q.side==='AWAY'?q.starter&&++counts[q.side]<=limit:q.starter}));setSettings(v=>({...v,...p,homeFormation:f,awayFormation:f}));setCustom({HOME:'',AWAY:''});update(formation('AWAY',f,formation('HOME',f,next)));return}
+  setSettings(v=>({...v,...p}));setDirty(true);setError('');
+ }
+ function applyFormation(side:Side,value:string){const clean=value.trim();if(!validFormation(clean,settings.starterLimit)){setError(`Formation must total ${settings.starterLimit-1} outfield players, plus one goalkeeper. Example: ${presets[settings.starterLimit][0]}.`);return}changeSettings(side==='HOME'?{homeFormation:clean}:{awayFormation:clean});update(formation(side,clean))}
+ async function rate(id:string,rating:number){
+  const before=list.find(p=>p.registrationId===id)?.rating??null;
+  setList(l=>l.map(p=>p.registrationId===id?{...p,rating}:p));setError('');
+  try{await api.operations(`/manage/matches/${matchId}/registrations/${id}/rating`,'PUT',{rating})}
+  catch(e){setList(l=>l.map(p=>p.registrationId===id?{...p,rating:before}:p));setError(e instanceof Error?e.message:'Unable to save rating')}
+ }
+ async function save(){setSaving(true);setError('');try{await api.operations(`/manage/matches/${matchId}/builder`,'PUT',{...settings,players:list.map(({name,guest,preferredPosition,rating,...p})=>p)});setDirty(false);onSaved()}catch(e){setError(e instanceof Error?e.message:'Unable to save lineup')}finally{setSaving(false)}}
+ async function exportLineup(){setExporting(true);setError('');try{setPoster(await exportPoster(list,settings,match))}catch(e){setError(e instanceof Error?e.message:'Unable to export poster')}finally{setExporting(false)}}
+
+ const stats=useMemo(()=>Object.fromEntries(SIDES.map(side=>{
+  const filled=slotsOf(side).map(slot=>({slot,p:occupant(side,slot)})).filter(o=>o.p);
+  const values=filled.map(o=>effectiveRating(o.p!.rating,o.p!.preferredPosition,o.slot.position));
+  const lines=LINES.map(line=>{const v=filled.filter(o=>o.slot.position===line).map(o=>effectiveRating(o.p!.rating,o.p!.preferredPosition,line));return {line,value:v.length?average(v):null}});
+  return [side,{count:filled.length,power:values.length?average(values):null,lines}];
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ })) as Record<Side,{count:number;power:number|null;lines:{line:string;value:number|null}[]}>,[list,settings]);
+ const unrated=list.filter(p=>p.rating==null&&(p.side==='HOME'||p.side==='AWAY')).length;
+ const a=stats.HOME.power,b=stats.AWAY.power,full=stats.HOME.count===settings.starterLimit&&stats.AWAY.count===settings.starterLimit;
+ const diff=a!=null&&b!=null?Math.abs(a-b):0;
+ const verdict=a==null&&b==null?'Place players to compare teams':!full?'Keep going · fill both teams':diff<=.3?'Evenly matched':`${a!>b!?settings.homeName:settings.awayName} stronger by ${diff.toFixed(1)}`;
+ const pool=list.filter(p=>p.side==='UNASSIGNED'&&p.name.toLowerCase().includes(search.toLowerCase())&&(filter==='ALL'||p.preferredPosition===filter));
+ const waiting=list.filter(p=>p.side==='UNASSIGNED').length;
+
+ return <section className="lx" aria-label="Lineup builder">
+  {error&&<p className="cc-error" role="alert">{error}</p>}
+  {poster&&<div className="cc-modal-backdrop" onClick={()=>setPoster('')}><section className="lb-poster-preview" role="dialog" aria-modal="true" aria-label="Match poster preview" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape')setPoster('');if(e.key==='Tab'){const nodes=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]'));const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}}}><header><h2>Match poster</h2><button autoFocus className="secondary" onClick={()=>setPoster('')}>Close</button><a className="primary" href={poster} download={'qfk-match-'+String(match.match_number)+'.png'}>Download PNG</a></header><img src={poster} alt="Match poster with team players, positions, venue and Qatar date and time"/></section></div>}
+
+  <header className="lx-top">
+   <div><span className="lx-eyebrow">MATCHDAY LINEUP</span><h2>{nameOf('HOME')} <span>vs</span> {nameOf('AWAY')}</h2></div>
+   <div className="lx-actions">
+    <span className={'lx-save '+(dirty?'pending':'done')}><i/>{loading?'Loading…':dirty?'Unsaved changes':'All changes saved'}</span>
+    <label className="lx-limit">Per team<select aria-label="Players per team" disabled={disabled} value={settings.starterLimit} onChange={e=>changeSettings({starterLimit:Number(e.target.value)})}>{Array.from({length:10},(_,i)=>i+2).map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+    <button className="lx-btn ghost" disabled={disabled} onClick={()=>{update(list.map(p=>({...p,side:'UNASSIGNED',starter:false})));setSelected(null)}}><RotateCcw size={16}/>Reset</button>
+    <button className="lx-btn outline" disabled={disabled||!dirty} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save lineup'}</button>
+    <button className="lx-btn gold" disabled={loading||exporting} onClick={()=>void exportLineup()}><Download size={16}/>{exporting?'Preparing…':'Export poster'}</button>
+   </div>
+  </header>
+
+  <section className="lx-score" aria-label="Team balance">
+   {SIDES.map(side=><div key={side} className={'lx-team-card '+side.toLowerCase()}>
+    <Shirt fill={colorOf(side)} number="" size={52}/>
+    <div><strong>{nameOf(side)}</strong><span>{stats[side].count} / {settings.starterLimit} starters · {formationOf(side)}</span></div>
+    <div className="lx-power"><b>{stats[side].power==null?'–':stats[side].power.toFixed(1)}</b><small>TEAM RATING</small></div>
+   </div>)}
+   <div className="lx-balance">
+    <span className={'lx-verdict'+(full&&diff<=.3?' good':'')}>{verdict}</span>
+    <div className="lx-bar" role="img" aria-label={`Team strength: ${settings.homeName} ${a?.toFixed(1)??'none'}, ${settings.awayName} ${b?.toFixed(1)??'none'}`}><div style={{width:a!=null&&b!=null&&a+b>0?`${100*a/(a+b)}%`:'50%'}}/></div>
+    {unrated>0&&<small>{unrated===1?'1 player is unrated and counts':`${unrated} players are unrated and count`} as {DEFAULT_RATING}. Select a player to rate them.</small>}
+   </div>
+  </section>
+
+  <div className="lx-body">
+   <aside className="lx-pool">
+    <div className="lx-pool-head"><h3>Squad pool</h3><span>{waiting} waiting</span></div>
+    <button className="lx-btn maroon wide" disabled={disabled||!list.length} onClick={()=>{update(balanceByRating(list,settings.homeFormation,settings.awayFormation));setSelected(null)}}><Scale size={17}/>Smart balance</button>
+    <label className="lx-search"><Search size={15}/><input aria-label="Search players" placeholder="Search players…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+    <div className="lx-filters" role="group" aria-label="Filter by position">{FILTERS.map(f=><button key={f} aria-pressed={filter===f} className={filter===f?'on':''} onClick={()=>setFilter(f)}>{f==='ALL'?'All':SHORT[f]}</button>)}</div>
+    <div className="lx-pool-list">
+     {pool.map(p=><button key={p.registrationId} disabled={disabled} aria-pressed={selected===p.registrationId} className={'lx-card'+(selected===p.registrationId?' on':'')} onClick={()=>setSelected(selected===p.registrationId?null:p.registrationId)}>
+      <b className="lx-rating">{p.rating??'–'}</b>
+      <span className="lx-card-name"><strong>{p.name}</strong><small>#{p.shirtNumber}{p.guest?' · Guest':''}</small></span>
+      <i className={'lx-pos '+p.preferredPosition.toLowerCase()}>{SHORT[p.preferredPosition]??'UTL'}</i>
+     </button>)}
+     {!waiting&&list.length>0&&<p className="lx-done">Everyone has a place. Save the lineup, then export the poster.</p>}
+     {waiting>0&&!pool.length&&<p className="lx-empty">No players match this filter.</p>}
+    </div>
+   </aside>
+
+   <section className="lx-main">
+    <div className={'lx-hint'+(picked?' active':'')} role="status">
+     {picked?<>
+      <span className="lx-hint-text">Placing <strong>{picked.name}</strong>. Tap a glowing spot or a bench.</span>
+      <div className="lx-rate" role="group" aria-label={`Rating for ${picked.name}`}><span>Rating</span>{Array.from({length:10},(_,i)=>i+1).map(n=><button key={n} aria-pressed={picked.rating===n} className={picked.rating===n?'on':''} onClick={()=>void rate(picked.registrationId,n)}>{n}</button>)}</div>
+      <label className="lx-num">Shirt<input type="number" min={1} max={99} disabled={disabled} value={picked.shirtNumber} onChange={e=>{const n=Number(e.target.value);if(n>=1&&n<=99)update(list.map(p=>p.registrationId===picked.registrationId?{...p,shirtNumber:n}:p))}}/></label>
+      {picked.side!=='UNASSIGNED'&&<button className="lx-btn outline small" disabled={disabled} onClick={()=>place(picked.registrationId,null)}>Back to pool</button>}
+      <button className="lx-icon" aria-label="Cancel selection" onClick={()=>setSelected(null)}><X size={18}/></button>
+     </>:<span className="lx-hint-text">Tap a player, then a spot on the pitch. Tap a placed player to move or rate them. Or press <strong>Smart balance</strong>.</span>}
+    </div>
+
+    <div className="lx-controls">
+     {SIDES.map(side=><div key={side} className="lx-control">
+      <span className="lx-control-name"><i style={{background:colorOf(side)}}/>{nameOf(side)}</span>
+      <select aria-label={'Formation for '+nameOf(side)} disabled={disabled} value={formationOf(side)} onChange={e=>applyFormation(side,e.target.value)}>{[...new Set([...presets[settings.starterLimit],formationOf(side)])].map(f=><option key={f} value={f}>{f}</option>)}</select>
+      <details className="lx-pop"><summary aria-label={'Settings for '+nameOf(side)}><SettingsIcon size={16}/></summary>
+       <div>
+        <label>Team name<input maxLength={80} disabled={disabled} value={nameOf(side)} onChange={e=>changeSettings(side==='HOME'?{homeName:e.target.value}:{awayName:e.target.value})}/></label>
+        <label>Shirt colour<input type="color" disabled={disabled} value={colorOf(side)} onChange={e=>changeSettings(side==='HOME'?{homeColor:e.target.value}:{awayColor:e.target.value})}/></label>
+        <form onSubmit={e=>{e.preventDefault();applyFormation(side,custom[side])}}><label>Custom formation (defence to attack)<input value={custom[side]} disabled={disabled} placeholder={presets[settings.starterLimit][0]} maxLength={11} onChange={e=>setCustom(v=>({...v,[side]:e.target.value}))}/></label><button className="lx-btn outline small" disabled={disabled}>Apply</button></form>
+       </div>
+      </details>
+     </div>)}
+    </div>
+
+    <div className={'lx-pitch'+(upright?' upright':'')}>
+     {upright
+      ?<svg className="lx-lines" viewBox="0 0 360 600" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffffaa" strokeWidth="2"><rect x="12" y="12" width="336" height="576" rx="3"/><line x1="12" y1="300" x2="348" y2="300"/><circle cx="180" cy="300" r="44"/><rect x="92" y="12" width="176" height="74"/><rect x="140" y="12" width="80" height="26"/><rect x="92" y="514" width="176" height="74"/><rect x="140" y="562" width="80" height="26"/></g><circle cx="180" cy="300" r="3" fill="#ffffffaa"/></svg>
+      :<svg className="lx-lines" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffffaa" strokeWidth="2"><rect x="14" y="14" width="612" height="332" rx="3"/><line x1="320" y1="14" x2="320" y2="346"/><circle cx="320" cy="180" r="46"/><rect x="14" y="96" width="78" height="168"/><rect x="14" y="140" width="28" height="80"/><rect x="548" y="96" width="78" height="168"/><rect x="598" y="140" width="28" height="80"/><path d="M92 150a34 34 0 0 1 0 60M548 150a34 34 0 0 0 0 60"/></g><circle cx="320" cy="180" r="3" fill="#ffffffaa"/></svg>}
+     <span className="lx-vs" aria-hidden="true">VS</span>
+     {SIDES.flatMap(side=>slotsOf(side).map((slot,i)=>{
+      const p=occupant(side,slot),pos=toPitch(side,slot.x,slot.y,upright),isSel=!!p&&p.registrationId===selected;
+      const fit=p&&(p.preferredPosition===slot.position||p.preferredPosition==='UTILITY');
+      const label=p?`${nameOf(side)} ${SHORT[slot.position]}: ${p.name}`:`Empty ${SHORT[slot.position]} spot, ${nameOf(side)}`;
+      return <button key={side+i} className={'lx-slot'+(p?'':' empty')+(isSel?' on':'')+(picked&&!p?' ready':'')} style={{left:pos.left+'%',top:pos.top+'%'}} disabled={disabled} aria-label={label}
+       onClick={()=>{if(picked)place(picked.registrationId,{side,slot:i});else if(p)setSelected(p.registrationId)}}>
+       {p?<>
+        <span className="lx-token"><Shirt fill={slot.position==='GOALKEEPER'?GK_KIT[side]:colorOf(side)} number={p.shirtNumber}/><b className={'lx-badge'+(fit?'':' off')} title={fit?'Preferred position':'Out of position'}>{p.rating??'–'}</b></span>
+        <span className="lx-name">{firstName(p.name)}</span>
+       </>:<span className="lx-open">{SHORT[slot.position]}</span>}
+      </button>;
+     }))}
+    </div>
+
+    <div className="lx-panels">
+     {SIDES.map(side=>{const bench=list.filter(p=>p.side===side&&!p.starter);return <div key={side} className="lx-panel">
+      <div className="lx-panel-head"><strong>{nameOf(side)} lines</strong><small>avg rating</small></div>
+      {stats[side].lines.map(l=><div key={l.line} className="lx-line"><span>{SHORT[l.line]}</span><div><i className={l.line.toLowerCase()} style={{width:`${(l.value??0)*10}%`}}/></div><b>{l.value==null?'–':l.value.toFixed(1)}</b></div>)}
+      <div className={'lx-bench'+(picked?' ready':'')}>
+       <small>BENCH</small>
+       {bench.map(p=><button key={p.registrationId} disabled={disabled} aria-pressed={selected===p.registrationId} className={'lx-sub'+(selected===p.registrationId?' on':'')} onClick={()=>setSelected(selected===p.registrationId?null:p.registrationId)}>{firstName(p.name)}</button>)}
+       {picked&&!(picked.side===side&&!picked.starter)?<button className="lx-bench-drop" disabled={disabled} onClick={()=>place(picked.registrationId,{side,bench:true})}>+ Bench {firstName(picked.name)}</button>:!bench.length&&<em>No substitutes yet</em>}
+      </div>
+     </div>})}
+    </div>
+    <p className="lx-legend">Rating badge: gold means the player is in their preferred position; orange means out of position, which counts for less. Ratings are saved per member, and per match for guests.</p>
+   </section>
+  </div>
+ </section>;
+}

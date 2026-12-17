@@ -207,6 +207,19 @@ class OperationsIntegrationTest {
   body.put("players",List.of(player,player));mvc.perform(put("/api/manage/matches/"+matchId+"/builder").with(as("ADMIN")).contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
   mvc.perform(get("/api/manage/matches/"+matchId+"/builder").with(as("MEMBER"))).andExpect(status().isForbidden());
  }
+ @Test void playerRatingsPersistForMembersAndGuestsAndAreValidated()throws Exception{
+  UUID memberRegistration=UUID.randomUUID();db.update("INSERT INTO match_registrations(id,match_id,member_id,status,registered_at) VALUES(?,?,?,'CONFIRMED',now())",memberRegistration,matchId,memberId);
+  UUID guestRegistration=UUID.fromString(id(postJson("/api/matches/"+matchId+"/guests","{\"fullName\":\"Rated guest\",\"mobile\":\"+97400000091\"}","ADMIN")));em.flush();
+  String base="/api/manage/matches/"+matchId+"/registrations/";
+  putOk(base+memberRegistration+"/rating",Map.of("rating",8),"ORGANIZER");
+  putOk(base+guestRegistration+"/rating",Map.of("rating",6),"ADMIN");
+  assertEquals(8,db.queryForObject("SELECT rating FROM members WHERE id=?",Integer.class,memberId));
+  assertEquals(6,db.queryForObject("SELECT guest_rating FROM match_registrations WHERE id=?",Integer.class,guestRegistration));
+  mvc.perform(get("/api/manage/matches/"+matchId).with(as("ADMIN"))).andExpect(jsonPath("$.roster[?(@.id=='"+memberRegistration+"')].rating").value(8)).andExpect(jsonPath("$.roster[?(@.id=='"+guestRegistration+"')].rating").value(6));
+  for(int bad:new int[]{0,11})mvc.perform(put(base+guestRegistration+"/rating").with(as("ADMIN")).contentType("application/json").content("{\"rating\":"+bad+"}")).andExpect(status().isBadRequest());
+  mvc.perform(put(base+guestRegistration+"/rating").with(as("MEMBER")).contentType("application/json").content("{\"rating\":5}")).andExpect(status().isForbidden());
+  mvc.perform(put("/api/manage/matches/"+UUID.randomUUID()+"/registrations/"+guestRegistration+"/rating").with(as("ADMIN")).contentType("application/json").content("{\"rating\":5}")).andExpect(status().isBadRequest());
+ }
  @Test void lineupBuilderRejectsOverCapacityWithoutPartialWrites()throws Exception{
   var players=new ArrayList<Map<String,Object>>();for(int n=0;n<6;n++){UUID m=UUID.randomUUID(),r=UUID.randomUUID();db.update("INSERT INTO members(id,full_name,joined_on) VALUES(?,'Builder player',current_date)",m);db.update("INSERT INTO match_registrations(id,match_id,member_id,status,registered_at) VALUES(?,?,?,'CONFIRMED',now())",r,matchId,m);players.add(Map.of("registrationId",r,"side","HOME","position","UTILITY","starter",true,"x",50,"y",50,"shirtNumber",n+1));}
   var body=Map.of("starterLimit",5,"homeName","Home","awayName","Away","homeColor","#801735","awayColor","#475463","players",players);

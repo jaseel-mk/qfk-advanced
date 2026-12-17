@@ -23,3 +23,42 @@ export function balancePlayers<T extends Positioned>(players:T[],home:string,awa
  const bench=remaining.map(p=>{const side=counts.HOME<=counts.AWAY?'HOME':'AWAY';counts[side]++;return {...p,side,starter:false}});
  const byId=new Map([...assigned,...bench].map(p=>[p.registrationId,p]));return players.map(p=>byId.get(p.registrationId)!);
 }
+
+// ---- Ratings (1–10, set by organisers). Unrated players count as an average 5. ----
+export const DEFAULT_RATING=5;
+export type Rated=Positioned&{rating:number|null};
+
+// A player out of their preferred line counts for less; keepers in or out of goal count for much less.
+export function effectiveRating(rating:number|null|undefined,preferred:string,slotPosition:string){
+ const base=rating??DEFAULT_RATING;
+ if(preferred===slotPosition||preferred==='UTILITY')return base;
+ return base-(preferred==='GOALKEEPER'||slotPosition==='GOALKEEPER'?2:1);
+}
+
+// Strongest players first, each one added to whichever team is currently weaker,
+// in their preferred line when a spot is free. Leftovers alternate between benches.
+export function balanceByRating<T extends Rated>(players:T[],home:string,away:string):T[]{
+ type S='HOME'|'AWAY';
+ const slots:Record<S,ReturnType<typeof formationSlots>>={HOME:formationSlots(home,'HOME'),AWAY:formationSlots(away,'AWAY')};
+ const taken:Record<S,Set<number>>={HOME:new Set(),AWAY:new Set()};
+ const total:Record<S,number>={HOME:0,AWAY:0},benchCount:Record<S,number>={HOME:0,AWAY:0};
+ const placed=new Map<string,T>();
+ const freeSlots=(side:S)=>slots[side].map((slot,i)=>({slot,i})).filter(o=>!taken[side].has(o.i));
+ const seat=(p:T,side:S,o:{slot:ReturnType<typeof formationSlots>[number];i:number})=>{
+  taken[side].add(o.i);total[side]+=effectiveRating(p.rating,p.preferredPosition,o.slot.position);placed.set(p.registrationId,{...p,...o.slot});
+ };
+ const ordered=[...players].sort((a,b)=>(b.rating??DEFAULT_RATING)-(a.rating??DEFAULT_RATING));
+ const benched:T[]=[];
+ for(const p of ordered){
+  const order:S[]=total.HOME<=total.AWAY?['HOME','AWAY']:['AWAY','HOME'];
+  // Their own position on the weaker team, then on the other team, then any outfield spot.
+  const own=order.map(s=>({s,o:freeSlots(s).find(o=>o.slot.position===p.preferredPosition)})).find(x=>x.o);
+  const any=p.preferredPosition==='GOALKEEPER'?undefined:order.map(s=>({s,o:freeSlots(s).find(o=>o.slot.position!=='GOALKEEPER')})).find(x=>x.o);
+  const choice=own??any;
+  if(choice)seat(p,choice.s,choice.o!);else benched.push(p);
+ }
+ // Nobody prefers a spot that is still open (often the keeper): use the strongest benched player.
+ for(const side of ['HOME','AWAY'] as S[])for(const o of freeSlots(side)){const p=benched.shift();if(p)seat(p,side,o)}
+ for(const p of benched){const side:S=benchCount.HOME<=benchCount.AWAY?'HOME':'AWAY';benchCount[side]++;placed.set(p.registrationId,{...p,side,starter:false})}
+ return players.map(p=>placed.get(p.registrationId)??p);
+}
