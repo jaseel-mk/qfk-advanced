@@ -1,6 +1,7 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useState} from 'react';
 import {balanceByRating,DEFAULT_RATING,effectiveRating,fillSlots,formationSlots} from './lineup-positions';
 import {exportPoster} from './lineup-poster';
+import {KEEPER_KIT,KIT_FONT,SHIRT_BODY,SHIRT_COLLAR,SHIRT_CUFFS,inkOn,shade,trimOn} from './lineup-kit';
 import {api} from './api-client';
 import {Download,RotateCcw,Save,Scale,Search,Settings as SettingsIcon,X} from 'lucide-react';
 import type {Row} from './operations';
@@ -20,15 +21,9 @@ const validFormation=(value:string,limit:number)=>/^[1-9](?:-[1-9]){0,5}$/.test(
 const SHORT:Record<string,string>={GOALKEEPER:'GK',DEFENDER:'DEF',MIDFIELDER:'MID',FORWARD:'FWD',UTILITY:'UTL'};
 const LINES=['GOALKEEPER','DEFENDER','MIDFIELDER','FORWARD'];
 const FILTERS=['ALL',...LINES];
-const GK_KIT:Record<Side,string>={HOME:'#2fbf71',AWAY:'#f6c850'};
 const near=(a:number,b:number)=>Math.abs(a-b)<0.5;
 const firstName=(name:string)=>name.trim().split(/\s+/)[0];
 const average=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
-// Pick dark or white text for a shirt colour so the number stays readable.
-function inkOn(hex:string){
- const n=parseInt(hex.slice(1),16),[r,g,b]=[n>>16&255,n>>8&255,n&255].map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4});
- return .2126*r+.7152*g+.0722*b>.4?'#0b1620':'#ffffff';
-}
 // Saved positions are per team, portrait (GK at y≈88). The pitch shows both teams facing each other:
 // side by side on wide screens, home at the bottom and away at the top on phones.
 function toPitch(side:Side,x:number,y:number,upright:boolean){
@@ -46,10 +41,15 @@ function usePhone(){
  return phone;
 }
 
+// Same kit as the match poster: shaded body, trim on collar and cuffs, condensed number.
 function Shirt({fill,number,size=54}:{fill:string;number:number|string;size?:number}){
- return <svg className="lx-shirt" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-  <path d="M16 5 24 9 32 5 44 11 40 22 34 20 34 44 14 44 14 20 8 22 4 11Z" fill={fill} stroke="#ffffffcc" strokeWidth="2" strokeLinejoin="round"/>
-  <text x="24" y="35" textAnchor="middle" fontSize="14" fontWeight="700" fill={inkOn(fill)}>{number}</text>
+ const id='kit'+useId().replace(/[^a-zA-Z0-9]/g,'');
+ return <svg className="lx-shirt" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+  <defs><linearGradient id={id} x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stopColor={shade(fill,.25)}/><stop offset=".5" stopColor={fill}/><stop offset="1" stopColor={shade(fill,-.35)}/></linearGradient></defs>
+  <path d={SHIRT_BODY} fill={`url(#${id})`} stroke={shade(fill,-.5)} strokeWidth="2.5" strokeLinejoin="round"/>
+  <path d={SHIRT_CUFFS} fill="none" stroke={trimOn(fill)} strokeWidth="4" strokeLinecap="round"/>
+  <path d={SHIRT_COLLAR} fill="none" stroke={trimOn(fill)} strokeWidth="5" strokeLinecap="round"/>
+  <text x="50" y="66" textAnchor="middle" dominantBaseline="middle" fontSize="38" fontWeight="800" fontFamily={KIT_FONT} fill={inkOn(fill)}>{number}</text>
  </svg>;
 }
 
@@ -205,8 +205,8 @@ export function SquadBoard({match,matchId,players,busy,onSaved}:Props){
 
     <div className={'lx-pitch'+(upright?' upright':'')}>
      {upright
-      ?<svg className="lx-lines" viewBox="0 0 360 600" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffffaa" strokeWidth="2"><rect x="12" y="12" width="336" height="576" rx="3"/><line x1="12" y1="300" x2="348" y2="300"/><circle cx="180" cy="300" r="44"/><rect x="92" y="12" width="176" height="74"/><rect x="140" y="12" width="80" height="26"/><rect x="92" y="514" width="176" height="74"/><rect x="140" y="562" width="80" height="26"/></g><circle cx="180" cy="300" r="3" fill="#ffffffaa"/></svg>
-      :<svg className="lx-lines" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffffaa" strokeWidth="2"><rect x="14" y="14" width="612" height="332" rx="3"/><line x1="320" y1="14" x2="320" y2="346"/><circle cx="320" cy="180" r="46"/><rect x="14" y="96" width="78" height="168"/><rect x="14" y="140" width="28" height="80"/><rect x="548" y="96" width="78" height="168"/><rect x="598" y="140" width="28" height="80"/><path d="M92 150a34 34 0 0 1 0 60M548 150a34 34 0 0 0 0 60"/></g><circle cx="320" cy="180" r="3" fill="#ffffffaa"/></svg>}
+      ?<svg className="lx-lines" viewBox="0 0 360 600" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffff80" strokeWidth="1.6"><rect x="12" y="12" width="336" height="576" rx="3"/><line x1="12" y1="300" x2="348" y2="300"/><circle cx="180" cy="300" r="44"/><rect x="92" y="12" width="176" height="74"/><rect x="140" y="12" width="80" height="26"/><rect x="92" y="514" width="176" height="74"/><rect x="140" y="562" width="80" height="26"/></g><circle cx="180" cy="300" r="3" fill="#ffffffaa"/></svg>
+      :<svg className="lx-lines" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffff80" strokeWidth="1.6"><rect x="14" y="14" width="612" height="332" rx="3"/><line x1="320" y1="14" x2="320" y2="346"/><circle cx="320" cy="180" r="46"/><rect x="14" y="96" width="78" height="168"/><rect x="14" y="140" width="28" height="80"/><rect x="548" y="96" width="78" height="168"/><rect x="598" y="140" width="28" height="80"/><path d="M92 150a34 34 0 0 1 0 60M548 150a34 34 0 0 0 0 60"/></g><circle cx="320" cy="180" r="3" fill="#ffffffaa"/></svg>}
      <span className="lx-vs" aria-hidden="true">VS</span>
      {SIDES.flatMap(side=>slotsOf(side).map((slot,i)=>{
       const p=occupant(side,slot),pos=toPitch(side,slot.x,slot.y,upright),isSel=!!p&&p.registrationId===selected;
@@ -215,7 +215,7 @@ export function SquadBoard({match,matchId,players,busy,onSaved}:Props){
       return <button key={side+i} className={'lx-slot'+(p?'':' empty')+(isSel?' on':'')+(picked&&!p?' ready':'')} style={{left:pos.left+'%',top:pos.top+'%'}} disabled={disabled} aria-label={label}
        onClick={()=>{if(picked)place(picked.registrationId,{side,slot:i});else if(p)setSelected(p.registrationId)}}>
        {p?<>
-        <span className="lx-token"><Shirt fill={slot.position==='GOALKEEPER'?GK_KIT[side]:colorOf(side)} number={p.shirtNumber}/><b className={'lx-badge'+(fit?'':' off')} title={fit?'Preferred position':'Out of position'}>{p.rating??'–'}</b></span>
+        <span className="lx-token"><Shirt fill={slot.position==='GOALKEEPER'?KEEPER_KIT[side]:colorOf(side)} number={p.shirtNumber}/>{p.rating!=null?<b className={'lx-badge'+(fit?'':' off')} title={fit?'Rating · preferred position':'Rating · out of position'}>{p.rating}</b>:!fit&&<i className="lx-offdot" title="Out of position"/>}</span>
         <span className="lx-name">{firstName(p.name)}</span>
        </>:<span className="lx-open">{SHORT[slot.position]}</span>}
       </button>;
