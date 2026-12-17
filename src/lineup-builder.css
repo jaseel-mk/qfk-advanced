@@ -128,28 +128,47 @@
 
 /* Pitch */
 .lx-pitch {
-  position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; border: 1px solid #2a4a33;
+  position: relative; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; border: 1px solid #d4af378c;
+  box-shadow: 0 24px 60px #0009, inset 0 0 0 1px #ffffff0d;
+  /* Same grass as the match poster: mown stripes, bright centre, darker edges. */
   background:
-    radial-gradient(ellipse at 50% 40%, #ffffff1f, #00000055 80%),
-    repeating-linear-gradient(90deg, #1b6a37 0 6.25%, #20793f 6.25% 12.5%);
+    radial-gradient(ellipse at 50% 50%, #0000 35%, #00000073 100%),
+    repeating-linear-gradient(90deg, #ffffff09 0 8.333%, #0000 8.333% 16.666%),
+    linear-gradient(90deg, #1b6e3f, #22834b 50%, #1b6e3f);
 }
 .lx-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lx-vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 22px; font-weight: 800; letter-spacing: .1em; color: #ffffff59; }
+.lx-vs {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f5dc8a, #b8891f);
+  border: 1px solid #ffffff80; box-shadow: 0 6px 18px #0008;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-size: 20px; font-weight: 800; color: #1c1406;
+}
 .lx-slot {
   position: absolute; transform: translate(-50%, -50%); background: transparent; border: 0; padding: 0;
   display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--lx-text);
   transition: transform .18s;
 }
 .lx-slot:not(:disabled):hover { transform: translate(-50%, -50%) scale(1.08); }
-.lx-token { position: relative; display: block; filter: drop-shadow(0 4px 6px #0008); }
+.lx-token { position: relative; display: block; filter: drop-shadow(0 6px 7px #0009); }
+.lx-token::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -3px; height: 6px; border-radius: 50%; background: #0000004d; z-index: -1; }
 .lx-slot.on .lx-token { filter: drop-shadow(0 0 8px var(--lx-gold)); }
 /* The app sets svg { width/height: 19px } globally, so size shirts explicitly. */
 .lx-shirt { display: block; width: 54px; height: 54px; flex: 0 0 auto; }
 .lx-team-card .lx-shirt { width: 52px; height: 52px; }
 .lx-shirt text { font-family: inherit; }
-.lx-badge { position: absolute; top: -3px; right: -8px; min-width: 22px; height: 20px; padding: 0 4px; border-radius: 6px; background: var(--lx-bg); border: 1px solid var(--lx-gold); color: var(--lx-gold); font-size: 11px; display: flex; align-items: center; justify-content: center; }
-.lx-badge.off { border-color: var(--lx-warn); color: var(--lx-warn); }
-.lx-name { max-width: 100px; padding: 2px 8px; border-radius: 6px; background: #070f16e6; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lx-badge {
+  position: absolute; top: -4px; right: -9px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px;
+  background: linear-gradient(135deg, #f5dc8a, #c99a2e); color: #1c1406; border: 1.5px solid #07090d;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-size: 14px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.lx-badge.off { background: linear-gradient(135deg, #ffc58f, #f08a3c); }
+.lx-offdot { position: absolute; top: 0; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: #f08a3c; border: 2px solid #07090d; }
+.lx-name {
+  max-width: 108px; margin-top: 2px; padding: 3px 11px; border-radius: 999px; background: #06090de0; border: 1px solid #d4af3759;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-size: 14px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .lx-open { width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #ffffffcc; background: #070f1640; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; }
 .lx-slot.ready .lx-open { border-color: var(--lx-gold); animation: lx-pulse 1.4s ease-out infinite; }
 @keyframes lx-pulse { from { box-shadow: 0 0 0 0 #f6c85088; } to { box-shadow: 0 0 0 14px #f6c85000; } }
@@ -182,11 +201,13 @@
   .lx-pitch.upright {
     aspect-ratio: 3 / 5;
     background:
-      radial-gradient(ellipse at 50% 45%, #ffffff1f, #00000055 80%),
-      repeating-linear-gradient(0deg, #1b6a37 0 6.25%, #20793f 6.25% 12.5%);
+      radial-gradient(ellipse at 50% 50%, #0000 35%, #00000073 100%),
+      repeating-linear-gradient(0deg, #ffffff09 0 8.333%, #0000 8.333% 16.666%),
+      linear-gradient(0deg, #1b6e3f, #22834b 50%, #1b6e3f);
   }
   .lx-slot .lx-shirt { width: 40px; height: 40px; }
-  .lx-name { font-size: 11px; max-width: 72px; }
+  .lx-name { font-size: 12px; max-width: 76px; padding: 2px 8px; }
+  .lx-vs { width: 36px; height: 36px; font-size: 16px; }
   .lx-open { width: 36px; height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
