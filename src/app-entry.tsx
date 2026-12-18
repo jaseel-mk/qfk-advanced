@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 
 import {BrowserRouter,useNavigate} from 'react-router-dom';
 
-import {CalendarDays,MapPin,Users,Trophy,Wallet,ChevronRight,Bell,LayoutDashboard,Shield,Menu,X,Clock,CheckCircle2,UserRound,ArrowUpRight,Activity,Goal,LogOut,Search,MoreHorizontal} from 'lucide-react';
+import {CalendarDays,MapPin,Users,Trophy,Wallet,ChevronRight,Bell,LayoutDashboard,Shield,Menu,X,Clock,CheckCircle2,UserRound,ArrowUpRight,Activity,Goal,LogOut,Search,MoreHorizontal,Contact,Shuffle} from 'lucide-react';
 
 import './global-styles.css';
 
@@ -56,7 +56,7 @@ function App(){const resetToken=new URLSearchParams(location.search).get('resetT
 
    <Nav icon={<Goal/>} label="Command Center" active={false} badge="LIVE" onClick={()=>setView('command')}/>
 
-   {sections.map((x,i)=><Nav key={x} icon={[<CalendarDays/>,<Users/>,<Shield/>,<Trophy/>,<Wallet/>,<Activity/>,<CheckCircle2/>,<Bell/>][i]} label={x} onClick={()=>{setSection(x);setView('operations')}}/>)}
+   {sections.map(x=><Nav key={x} icon={{Matches:<CalendarDays/>,Members:<Users/>,Players:<Contact/>,'Team maker':<Shuffle/>,Teams:<Shield/>,Tournaments:<Trophy/>,Finance:<Wallet/>,Statistics:<Activity/>,Polls:<CheckCircle2/>,Announcements:<Bell/>}[x]} label={x} onClick={()=>{setSection(x);setView('operations')}}/>)}
 
   </nav><div className="profile"><div className="avatar">JK</div><div><b>Jaseel K.</b><small>Super Admin</small></div><MoreHorizontal/></div></aside>
 
