@@ -7,6 +7,10 @@ spring:
     open-in-view: false
     hibernate.ddl-auto: validate
   flyway.enabled: true
+# Render's health check calls /actuator/health (public in SecurityConfig). Only health is exposed, without details.
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.show-details: never
 server:
   port: ${PORT:8080}
   error.include-stacktrace: never

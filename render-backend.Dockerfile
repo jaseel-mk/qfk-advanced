@@ -8,4 +8,6 @@ RUN useradd -r qfk
 USER qfk
 COPY --from=build /source/backend/target/*.jar /app.jar
 EXPOSE 8080
+# Keep the JVM inside the 512 MB instance: bounded heap and the lighter serial collector.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 ENTRYPOINT ["java","-jar","/app.jar"]
