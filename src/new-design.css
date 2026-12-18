@@ -1,0 +1,111 @@
+/* New QFK design: brings every module in line with the /alternate home page.
+   Cream paper, near-black bars, maroon and lime accents, Barlow Condensed headings and square corners.
+   Loaded last so it can restyle the existing modules without changing their layout or behaviour. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap');
+
+:root{--maroon:#8c1237;--maroon2:#a3173f;--ink:#111011;--muted:#675e61;--paper:#f1eadf;--line:#cfc5ba;--acid:#d9f55a;--card:#fbf8f3;--display:'Barlow Condensed',sans-serif}
+body{background:var(--paper)}
+
+/* Page shells */
+.portal-page,.public,.app-shell,.app-shell main{background:var(--paper)}
+.public,.portal-page{border-top:8px solid var(--ink)}
+.portal-nav,.public-nav{background:var(--paper);border-bottom:1px solid var(--line)}
+.public>.public-nav{max-width:none;padding:0 4%}
+.brand b{font:900 24px var(--display);letter-spacing:.04em}
+.brand small{color:var(--muted)}
+
+/* Headings */
+:is(.portal-page,.public,.app-shell) :is(h1,h2,h3){font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:-.01em;line-height:.95}
+:is(.portal-page,.public,.app-shell) h1{font-size:clamp(40px,5.4vw,64px)}
+:is(.portal-page,.public,.app-shell) :is(h1,h2) em{font-family:inherit;font-weight:900;font-style:italic;color:var(--maroon)}
+.ops-heading h1,.page-intro h1{font-size:clamp(40px,5vw,60px)}
+.cc-redesign .cc-match h2,.cc-match h2{font-size:clamp(30px,4vw,42px)}
+
+/* Buttons */
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,a).primary,.nav-login,.matchday-ribbon button,.match-ticket footer button{background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,a).primary:hover:not(:disabled),.nav-login:hover,.matchday-ribbon button:hover,.match-ticket footer button:hover{background:var(--maroon);border-color:var(--maroon)}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary,.cc-reference .secondary{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary:hover:not(:disabled){background:var(--ink);color:#fff}
+.nav-login{color:#fff}
+.public .hero-actions .primary{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.public .hero-actions .primary:hover:not(:disabled){background:#fff;border-color:#fff;color:var(--ink)}
+/* Command Center tabs stay as underlined tabs, not black buttons */
+.cc-redesign .cc-tabs button,.cc-redesign .cc-tabs .primary{background:transparent;border:0;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.cc-redesign .cc-tabs .primary{color:var(--ink);border-bottom:4px solid var(--maroon)}
+
+/* Square corners everywhere except deliberately round marks (avatars, dots, shirt numbers) */
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,input,select,textarea,summary,details,table,article,section,aside,dialog,form,.ops-table,.ops-card,.ops-form,.ops-detail,.ops-empty,.ops-metrics article,.cc-match,.cc-summary,.cc-error,.cc-success,.cc-player-search,.cc-badge,.cc-status,.pill,.signed-in,.datebox,.live-date,.loading-card,.empty-state,.login-prompt,.status-message,.form-error,.auth-tabs,.search,.nav,.notification-panel,.trend-chart,.lb-pitch,.lb-bench,.lb-token,.lb-team,.lb-available,.cc-pitch,.cc-squad,.cc-unassigned,.cc-bulk-actions,.lb-poster-preview,.cc-player-dialog,.match-ticket,.float-stat,.metric,.quick,.progress,.player-table,.team-feature,.team-feature-v2,.hero){border-radius:0!important}
+.brand-crest{border-radius:4px}
+
+/* Cards and panels */
+.ops-form,.ops-card,.ops-detail,.ops-empty,.ops-metrics article,.cc-match,.cc-summary,.cc-reference .cc-metrics article,.cc-metrics article,.auth-card,.live-match-card,.loading-card,.empty-state,.login-prompt,.game-card,.team-feature,.team-feature-v2,.metric,.member-grid article,.lower-grid article,.admin-grid article,.activity-card,.notification-panel,.trend-chart,.lb-team,.lb-available,.lb-bench,.cc-squad,.cc-unassigned,.cc-bulk-actions{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.cc-match,.live-match-card,.auth-card,.next-match{box-shadow:8px 8px 0 var(--maroon)!important;border-color:var(--ink)}
+.ops-metrics strong,.cc-metrics strong,.cc-metrics b,.metric b,.stats b,.team-record b,.datebox b,.live-date b{font-family:var(--display);font-weight:800}
+.ops-metrics strong,.metric b{font-size:34px}
+
+/* Tables */
+.ops-table,.cc-reference .cc-roster{background:var(--card);border:1px solid var(--ink);border-radius:0}
+.ops-table th,.cc-redesign .ops-table th{background:var(--ink);color:#fff;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ops-table td,.ops-table th{border-bottom-color:var(--line)}
+.ops-table tbody tr:hover{background:#f5efe5}
+
+/* Form fields */
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff;border:1px solid var(--line);border-radius:0!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(input,select,textarea):focus-visible{outline:3px solid var(--acid);outline-offset:0;border-color:var(--ink)}
+:is(.portal-page,.public,.app-shell) label{text-transform:none}
+
+/* Management sidebar: black rail with lime for the current section */
+.ops-sidebar{background:var(--ink);border-right:0;box-shadow:none}
+.ops-sidebar .ops-menu-toggle,.ops-sidebar .ops-menu-toggle *{color:#fff;background:transparent;border-color:#ffffff22}
+.ops-sidebar .ops-nav button{background:transparent;color:#d5cdd0;border:0}
+.ops-sidebar .ops-nav button:hover{background:#2a2628;color:#fff}
+.ops-sidebar .ops-nav button.active,.ops-nav button.active{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+
+/* Dashboard sidebar */
+.sidebar{background:var(--ink)}
+.nav:hover,.nav.active{background:#2a2628}
+.nav.active:before{background:var(--acid)}
+.nav em{background:var(--acid);color:var(--ink)}
+.topbar{background:var(--paper);border-bottom:1px solid var(--line)}
+
+/* Status chips */
+.cc-badge,.cc-status,.pill,.signed-in{text-transform:uppercase;letter-spacing:.06em;font-size:10px;font-weight:700}
+.cc-redesign .cc-status,.cc-status{background:var(--ink);color:var(--acid)}
+.datebox,.live-date{background:var(--ink);color:#fff}
+.datebox *,.live-date *{color:#fff}
+.datebox :first-child,.live-date :first-child{color:var(--acid)}
+
+/* Public home page */
+.hero{background:var(--maroon);color:#fff}
+.hero .hero-copy h1{color:#fff;font-size:clamp(56px,7vw,104px)}
+.hero .hero-copy h1 em{color:var(--acid)}
+.hero .hero-copy p,.hero .social-proof p{color:#f1dce2}
+.hero .eyebrow{color:#fff}
+.hero .eyebrow span{background:var(--acid)}
+.hero-actions .secondary{color:#fff;border-color:#fff}
+.hero-actions .secondary:hover:not(:disabled){background:#fff;color:var(--ink)}
+.matchday-ribbon{background:var(--ink)}
+.matchday-ribbon button{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.stats b{color:var(--ink);font-size:44px}
+.about{background:var(--ink)}
+.about h2{color:#fff;font-size:clamp(40px,5vw,64px)}
+.team-feature,.team-feature-v2{border-color:var(--ink)}
+.site-footer{background:var(--ink)}
+.section-head button{text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.game-card>button{background:var(--ink);color:#fff}
+
+/* Login and registration */
+.auth-tabs{background:#e7dfd2}
+.auth-tabs button{border-radius:0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+
+/* Command Center */
+.cc-redesign,.cc-reference,.cc-main{background:var(--paper)}
+.cc-player-search input,.cc-player-search input:focus-visible{border:0!important;background:transparent!important;outline:0}
+.cc-player-search{background:#fff;border:1px solid var(--line)}
+.cc-player-search:focus-within{outline:3px solid var(--acid);border-color:var(--ink)}
+.cc-reference .cc-metrics article :is(strong,b,p,span:last-child){font-family:var(--display);font-weight:800}
+.cc-reference .cc-metrics article{border-color:var(--line)}
+.cc-title-row>.cc-badge{background:var(--ink);color:var(--acid)}
+
+/* Phones: match-card actions take the full card width instead of squeezing under the date */
+@media(max-width:760px){.live-match-card>.guest-match-actions{grid-column:1/-1}.guest-match-actions button{width:100%;justify-content:center}}
