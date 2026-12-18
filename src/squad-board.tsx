@@ -67,12 +67,12 @@ export function SquadBoard({match,matchId,players,busy,onSaved}:Props){
   const initial:Player[]=players.map((r,i)=>({registrationId:String(r.id),name:String(r.player_name),guest:Boolean(r.guest_name),side:String(r.side??'UNASSIGNED'),position:String(r.position??'UTILITY'),preferredPosition:String(r.preferred_position??'UTILITY'),starter:r.starter!==false,x:Number(r.pitch_x??50),y:Number(r.pitch_y??50),shirtNumber:Number(r.shirt_number??i%99+1),rating:r.rating==null?null:Number(r.rating)}));
   setList(initial);
   api.operations<Row>(`/manage/matches/${matchId}/builder`).then(s=>{if(!active)return;
-   const limit=Math.min(11,Math.max(Number(s.starter_limit),...SIDES.map(side=>initial.filter(p=>p.side===side&&p.starter).length)));
+   const saved=Number(s.starter_limit),limit=Math.min(11,Math.max(presets[saved]?saved:defaults.starterLimit,...SIDES.map(side=>initial.filter(p=>p.side===side&&p.starter).length)));
    const homeFormation=validFormation(String(s.home_formation),limit)?String(s.home_formation):presets[limit][0];
    const awayFormation=validFormation(String(s.away_formation),limit)?String(s.away_formation):presets[limit][0];
-   setSettings({starterLimit:limit,homeName:String(s.home_name),awayName:String(s.away_name),homeColor:String(s.home_color),awayColor:String(s.away_color),homeFormation,awayFormation});
+   setSettings({starterLimit:limit,homeName:String(s.home_name??defaults.homeName),awayName:String(s.away_name??defaults.awayName),homeColor:String(s.home_color??defaults.homeColor),awayColor:String(s.away_color??defaults.awayColor),homeFormation,awayFormation});
    // Starters saved off the formation grid (older free-placement lineups) are snapped onto it.
-   let arranged=initial,changed=limit!==Number(s.starter_limit);
+   let arranged=initial,changed=limit!==saved;
    for(const side of SIDES){const f=side==='HOME'?homeFormation:awayFormation,grid=formationSlots(f,side),starters=initial.filter(p=>p.side===side&&p.starter);
     if(starters.some(p=>!grid.some(g=>near(g.x,p.x)&&near(g.y,p.y)))){arranged=formation(side,f,arranged);changed=true}}
    if(changed){setList(arranged);setDirty(true)}

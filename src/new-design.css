@@ -1,0 +1,190 @@
+/* QFK "Midnight Gold" design for every module except the /alternate page.
+   The first part sets the shared structure (square fields, table and sidebar layout, phone fixes);
+   the Midnight Gold part at the end sets the dark palette, gold accents, serif headings and pill buttons.
+   Loaded last so it can restyle the existing modules without changing their layout or behaviour. */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{--maroon:#8c1237;--maroon2:#a3173f;--ink:#111011;--muted:#675e61;--paper:#f1eadf;--line:#cfc5ba;--acid:#d9f55a;--card:#fbf8f3;--display:'Barlow Condensed',sans-serif}
+body{background:var(--paper)}
+
+/* Page shells */
+.portal-page,.public,.app-shell,.app-shell main{background:var(--paper)}
+.public,.portal-page{border-top:8px solid var(--ink)}
+.portal-nav,.public-nav{background:var(--paper);border-bottom:1px solid var(--line)}
+.public>.public-nav{max-width:none;padding:0 4%}
+.brand b{font:900 24px var(--display);letter-spacing:.04em}
+.brand small{color:var(--muted)}
+
+/* Headings */
+:is(.portal-page,.public,.app-shell) :is(h1,h2,h3){font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:-.01em;line-height:.95}
+:is(.portal-page,.public,.app-shell) h1{font-size:clamp(40px,5.4vw,64px)}
+:is(.portal-page,.public,.app-shell) :is(h1,h2) em{font-family:inherit;font-weight:900;font-style:italic;color:var(--maroon)}
+.ops-heading h1,.page-intro h1{font-size:clamp(40px,5vw,60px)}
+.cc-redesign .cc-match h2,.cc-match h2{font-size:clamp(30px,4vw,42px)}
+
+/* Buttons */
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,a).primary,.nav-login,.matchday-ribbon button,.match-ticket footer button{background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,a).primary:hover:not(:disabled),.nav-login:hover,.matchday-ribbon button:hover,.match-ticket footer button:hover{background:var(--maroon);border-color:var(--maroon)}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary,.cc-reference .secondary{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary:hover:not(:disabled){background:var(--ink);color:#fff}
+.nav-login{color:#fff}
+.public .hero-actions .primary{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.public .hero-actions .primary:hover:not(:disabled){background:#fff;border-color:#fff;color:var(--ink)}
+/* Command Center tabs stay as underlined tabs, not black buttons */
+.cc-redesign .cc-tabs button,.cc-redesign .cc-tabs .primary{background:transparent;border:0;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.cc-redesign .cc-tabs .primary{color:var(--ink);border-bottom:4px solid var(--maroon)}
+
+/* Square corners everywhere except deliberately round marks (avatars, dots, shirt numbers) */
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,input,select,textarea,summary,details,table,article,section,aside,dialog,form,.ops-table,.ops-card,.ops-form,.ops-detail,.ops-empty,.ops-metrics article,.cc-match,.cc-summary,.cc-error,.cc-success,.cc-player-search,.cc-badge,.cc-status,.pill,.signed-in,.datebox,.live-date,.loading-card,.empty-state,.login-prompt,.status-message,.form-error,.auth-tabs,.search,.nav,.notification-panel,.trend-chart,.lb-pitch,.lb-bench,.lb-token,.lb-team,.lb-available,.cc-pitch,.cc-squad,.cc-unassigned,.cc-bulk-actions,.lb-poster-preview,.cc-player-dialog,.match-ticket,.float-stat,.metric,.quick,.progress,.player-table,.team-feature,.team-feature-v2,.hero){border-radius:0!important}
+.brand-crest{border-radius:4px}
+
+/* Cards and panels */
+.ops-form,.ops-card,.ops-detail,.ops-empty,.ops-metrics article,.cc-match,.cc-summary,.cc-reference .cc-metrics article,.cc-metrics article,.auth-card,.live-match-card,.loading-card,.empty-state,.login-prompt,.game-card,.team-feature,.team-feature-v2,.metric,.member-grid article,.lower-grid article,.admin-grid article,.activity-card,.notification-panel,.trend-chart,.lb-team,.lb-available,.lb-bench,.cc-squad,.cc-unassigned,.cc-bulk-actions{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.cc-match,.live-match-card,.auth-card,.next-match{box-shadow:8px 8px 0 var(--maroon)!important;border-color:var(--ink)}
+.ops-metrics strong,.cc-metrics strong,.cc-metrics b,.metric b,.stats b,.team-record b,.datebox b,.live-date b{font-family:var(--display);font-weight:800}
+.ops-metrics strong,.metric b{font-size:34px}
+
+/* Tables */
+.ops-table,.cc-reference .cc-roster{background:var(--card);border:1px solid var(--ink);border-radius:0}
+.ops-table th,.cc-redesign .ops-table th{background:var(--ink);color:#fff;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ops-table td,.ops-table th{border-bottom-color:var(--line)}
+.ops-table tbody tr:hover{background:#f5efe5}
+
+/* Form fields */
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff;border:1px solid var(--line);border-radius:0!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(input,select,textarea):focus-visible{outline:3px solid var(--acid);outline-offset:0;border-color:var(--ink)}
+:is(.portal-page,.public,.app-shell) label{text-transform:none}
+
+/* Management sidebar: black rail with lime for the current section */
+.ops-sidebar{background:var(--ink);border-right:0;box-shadow:none}
+.ops-sidebar .ops-menu-toggle,.ops-sidebar .ops-menu-toggle *{color:#fff;background:transparent;border-color:#ffffff22}
+.ops-sidebar .ops-nav button{background:transparent;color:#d5cdd0;border:0}
+.ops-sidebar .ops-nav button:hover{background:#2a2628;color:#fff}
+.ops-sidebar .ops-nav button.active,.ops-nav button.active{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+
+/* Dashboard sidebar */
+.sidebar{background:var(--ink)}
+.nav:hover,.nav.active{background:#2a2628}
+.nav.active:before{background:var(--acid)}
+.nav em{background:var(--acid);color:var(--ink)}
+.topbar{background:var(--paper);border-bottom:1px solid var(--line)}
+
+/* Status chips */
+.cc-badge,.cc-status,.pill,.signed-in{text-transform:uppercase;letter-spacing:.06em;font-size:10px;font-weight:700}
+.cc-redesign .cc-status,.cc-status{background:var(--ink);color:var(--acid)}
+.datebox,.live-date{background:var(--ink);color:#fff}
+.datebox *,.live-date *{color:#fff}
+.datebox :first-child,.live-date :first-child{color:var(--acid)}
+
+/* Public home page */
+.hero{background:var(--maroon);color:#fff}
+.hero .hero-copy h1{color:#fff;font-size:clamp(56px,7vw,104px)}
+.hero .hero-copy h1 em{color:var(--acid)}
+.hero .hero-copy p,.hero .social-proof p{color:#f1dce2}
+.hero .eyebrow{color:#fff}
+.hero .eyebrow span{background:var(--acid)}
+.hero-actions .secondary{color:#fff;border-color:#fff}
+.hero-actions .secondary:hover:not(:disabled){background:#fff;color:var(--ink)}
+.matchday-ribbon{background:var(--ink)}
+.matchday-ribbon button{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.stats b{color:var(--ink);font-size:44px}
+.about{background:var(--ink)}
+.about h2{color:#fff;font-size:clamp(40px,5vw,64px)}
+.team-feature,.team-feature-v2{border-color:var(--ink)}
+.site-footer{background:var(--ink)}
+.section-head button{text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.game-card>button{background:var(--ink);color:#fff}
+
+/* Login and registration */
+.auth-tabs{background:#e7dfd2}
+.auth-tabs button{border-radius:0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+
+/* Command Center */
+.cc-redesign,.cc-reference,.cc-main{background:var(--paper)}
+.cc-player-search input,.cc-player-search input:focus-visible{border:0!important;background:transparent!important;outline:0}
+.cc-player-search{background:#fff;border:1px solid var(--line)}
+.cc-player-search:focus-within{outline:3px solid var(--acid);border-color:var(--ink)}
+.cc-reference .cc-metrics article :is(strong,b,p,span:last-child){font-family:var(--display);font-weight:800}
+.cc-reference .cc-metrics article{border-color:var(--line)}
+.cc-title-row>.cc-badge{background:var(--ink);color:var(--acid)}
+
+/* Phones: match-card actions take the full card width instead of squeezing under the date */
+@media(max-width:760px){.live-match-card>.guest-match-actions{grid-column:1/-1}.guest-match-actions button{width:100%;justify-content:center}}
+
+/* ===== Midnight Gold ===== */
+:root{--bg:#0c0b0d;--panel:#151317;--panel2:#1c191e;--gold:#c9a557;--gold2:#e6c97f;--txt:#f3ede2;--sub:#a39a8f;--hair:#2c2730;--wine:#7a1530}
+body,.portal-page,.public,.app-shell,.app-shell main,.cc-redesign,.cc-reference,.cc-main{background:var(--bg)!important;color:var(--txt)}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop){font-family:Inter,sans-serif}
+.public,.portal-page{border-top:2px solid var(--gold)!important}
+.portal-nav,.public-nav,.topbar{background:rgba(12,11,13,.92)!important;border-bottom:1px solid var(--hair)!important;backdrop-filter:blur(10px)}
+.brand b{font:700 24px 'Cormorant Garamond',serif!important;letter-spacing:.18em!important;color:var(--gold2)}
+.brand small,.public-nav a{color:var(--sub)!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(h1,h2,h3){font-family:'Cormorant Garamond',serif!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;line-height:1.02!important;color:var(--txt)}
+:is(.portal-page,.public,.app-shell) :is(h1,h2) em{font-family:inherit!important;font-weight:600!important;color:var(--gold)!important}
+:is(.portal-page,.public,.app-shell) small{color:var(--gold)!important}
+:is(.portal-page,.public,.app-shell) :is(p){color:var(--sub)}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,a).primary,.nav-login,.matchday-ribbon button,.match-ticket footer button,.public .hero-actions .primary{background:linear-gradient(135deg,var(--gold2),var(--gold))!important;color:#16120a!important;border:0!important;border-radius:999px!important;letter-spacing:.12em!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(button,a).primary:hover:not(:disabled),.nav-login:hover{filter:brightness(1.08);background:linear-gradient(135deg,var(--gold2),var(--gold))!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary,.cc-reference .secondary,.hero-actions .secondary{background:transparent!important;color:var(--txt)!important;border:1px solid #4a4250!important;border-radius:999px!important;letter-spacing:.12em!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary:hover:not(:disabled){border-color:var(--gold)!important;color:var(--gold2)!important;background:transparent!important}
+.cc-redesign .cc-tabs button{color:var(--sub)!important;border-radius:0!important}
+.cc-redesign .cc-tabs .primary{background:transparent!important;color:var(--gold2)!important;border-bottom:2px solid var(--gold)!important;border-radius:0!important}
+.ops-form,.ops-card,.ops-detail,.ops-empty,.ops-metrics article,.cc-match,.cc-summary,.cc-reference .cc-metrics article,.cc-metrics article,.auth-card,.live-match-card,.loading-card,.empty-state,.login-prompt,.game-card,.team-feature,.team-feature-v2,.metric,.notification-panel,.trend-chart,.lb-team,.lb-available,.lb-bench,.cc-squad,.cc-unassigned,.cc-bulk-actions,.match-ticket{background:linear-gradient(180deg,var(--panel2),var(--panel))!important;border:1px solid var(--hair)!important;border-radius:14px!important;box-shadow:0 20px 50px #0008!important;color:var(--txt)}
+.cc-match,.live-match-card,.auth-card{border-top:1px solid var(--gold)!important}
+.ops-metrics strong,.cc-metrics strong,.cc-metrics b,.metric b,.stats b,.team-record b,.cc-reference .cc-metrics article :is(strong,b,p,span:last-child){font-family:'Cormorant Garamond',serif!important;font-weight:600!important;color:var(--gold2)!important}
+.stats b{font-size:52px!important}
+.ops-table,.cc-reference .cc-roster{background:var(--panel)!important;border:1px solid var(--hair)!important;border-radius:14px!important;overflow:hidden}
+.ops-table th,.cc-redesign .ops-table th{background:#100e12!important;color:var(--gold)!important;border-bottom:1px solid var(--hair)!important}
+.ops-table td{border-bottom:1px solid var(--hair)!important;color:var(--txt)}
+.ops-table tbody tr:hover{background:#1f1b22!important}
+:is(.portal-page,.public,.app-shell,.cc-modal-backdrop) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.cc-player-search{background:#100e12!important;color:var(--txt)!important;border:1px solid var(--hair)!important;border-radius:10px!important}
+.cc-player-search input{border:0!important}
+:is(.portal-page,.public,.app-shell) :is(input,select,textarea):focus-visible{outline:2px solid var(--gold)!important}
+.ops-sidebar,.sidebar{background:#09080a!important;border-right:1px solid var(--hair)!important}
+.ops-sidebar .ops-nav button{color:var(--sub)!important;border-radius:10px!important}
+.ops-sidebar .ops-nav button.active{background:#2a2316!important;color:var(--gold2)!important;box-shadow:inset 2px 0 0 var(--gold)}
+.ops-sidebar .ops-menu-toggle,.ops-sidebar .ops-menu-toggle *{color:var(--txt)!important}
+.cc-badge,.cc-status,.pill,.signed-in{border-radius:999px!important;letter-spacing:.08em}
+.cc-title-row>.cc-badge,.cc-status{background:#2a2316!important;color:var(--gold2)!important;border:1px solid #5a4a2a}
+.datebox,.live-date{background:#100e12!important;border:1px solid var(--hair);border-radius:12px!important}
+.datebox *,.live-date *{color:var(--txt)!important}.datebox :first-child,.live-date :first-child{color:var(--gold)!important}
+.cc-avatar{background:linear-gradient(150deg,var(--gold2),#8a6a2a)!important;color:#16120a!important}
+.hero{background:radial-gradient(120% 90% at 0% 0%,#2a1018,var(--bg) 60%)!important}
+.hero .hero-copy h1{color:var(--txt)!important;font-size:clamp(60px,7vw,104px)!important}
+.hero .eyebrow,.hero .eyebrow *{color:var(--gold)!important}.hero .eyebrow span{background:var(--gold)!important}
+.hero-art{background:#000!important}
+.hero-art .hero-photo{filter:saturate(.85) contrast(1.05)}
+.matchday-ribbon,.about,.site-footer{background:#09080a!important;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.about h2{color:var(--txt)!important}
+.stats{border-bottom:1px solid var(--hair)}
+.stats span,.team-record span{color:var(--sub)!important}
+.game-card>button{background:transparent!important;border:1px solid var(--gold)!important;color:var(--gold)!important;border-radius:50%!important}
+.auth-tabs{background:#100e12!important;border-radius:999px!important}
+.auth-tabs button{border-radius:999px!important;color:var(--sub)!important}
+.auth-tabs button[aria-selected=true],.auth-tabs .active{background:var(--panel2)!important;color:var(--gold2)!important}
+a{color:var(--gold2)}
+html body .cc-redesign .cc-tabs button{border:0!important;background:transparent!important;box-shadow:none!important}
+html body .cc-redesign .cc-tabs .primary{border-bottom:2px solid var(--gold)!important}
+html body .cc-badge.status-unpaid,html body .cc-badge.status-not_marked{background:#2a2730!important;color:var(--sub)!important}
+html body :is(.portal-page,.public,.app-shell,.cc-modal-backdrop) .secondary:not(.cc-tabs *){border-radius:999px!important}
+.public-nav .nav-link{color:var(--sub)!important}
+
+/* Dark surfaces for panels, menus and dialogs that were white */
+html body :is(.cc-player-dialog,.cc-player-actions[open],.cc-pitch-player>.cc-player-actions,.lb-more[open],.lb-custom[open],.lb-squad-settings[open],.lb-reference .lb-bench,.lb-reference .lb-available>div,.lb-token,.lb-selected,.cc-entry-preview>span,.ops-vote,.cc-reference .cc-player-actions summary,.notification-panel,.lb-poster-preview){background:var(--panel2)!important;color:var(--txt)!important;border-color:var(--hair)!important}
+html body .cc-player-dialog{border:1px solid var(--hair)!important;border-top:1px solid var(--gold)!important;border-radius:16px!important;box-shadow:0 30px 80px #000c!important}
+html body :is(.cc-player-dialog,.lb-token,.lb-available,.lb-team,.lb-bench) :is(label,h2,h3,strong,b){color:var(--txt)!important}
+html body .lb-token.selected,html body .ops-vote.selected{background:#2a2316!important;border-color:var(--gold)!important}
+html body .cc-reference .cc-selected-row td{background:#221d17!important}
+html body .cc-bulk-actions{background:#1f1a14!important;border-color:#5a4a2a!important}
+html body .cc-error{background:#2a1218!important;color:#f3b9c6!important;border:1px solid #5a2030!important}
+html body .cc-success{background:#12261b!important;color:#a8e0bf!important}
+html body .cc-redesign .cc-tabs button:hover{background:transparent!important;color:var(--gold2)!important;filter:none!important}
+/* Status pills keep a dark text on their light tint */
+html body :is(.pill,.signed-in,.cc-badge){color:#1d1a1c}
+html body .signed-in{background:#12261b!important;color:#a8e0bf!important}
+/* Gold links instead of maroon */
+html body :is(.forgot-link,.section-head button,.team-feature button,.team-feature-v2 button,.auth-card a,.auth-card .link,.link-button){color:var(--gold2)!important}
+html body .team-mark,html body .team-mark-v2{background:linear-gradient(160deg,var(--gold2),#8a6a2a)!important;color:#16120a!important}
+html body .team-mark span{color:var(--wine)!important}
+.capacity,.capacity *{color:var(--sub)!important}
+html body .cc-redesign .cc-tabs button.primary:hover:not(:disabled),html body .cc-redesign .cc-tabs button:hover:not(:disabled){background:transparent!important;color:var(--gold2)!important;filter:none!important}

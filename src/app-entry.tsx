@@ -18,6 +18,8 @@ import {CommandCenter,canManageMatches} from './command-center';
 
 import {Operations,sections,type Section} from './operations';
 
+import './new-design.css';
+
 
 
 type View='public'|'matches'|'login'|'member'|'admin'|'command'|'operations';
