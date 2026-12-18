@@ -63,7 +63,7 @@ export async function exportPoster(players:PosterPlayer[],settings:PosterSetting
  // Header: crest, club name, MATCHDAY and match number.
  ctx.drawImage(cutOutCrest(crestImage,360),44,30,150,150);
  text('QATAR FOOTBALL KOOTTAM',214,62,{size:22,weight:600,color:GOLD,align:'left',track:5});
- text('MATCHDAY',210,128,{size:104,weight:800,align:'left',max:520});
+ text(match.date_only?'TEAM SHEET':'MATCHDAY',210,128,{size:104,weight:800,align:'left',max:520});
  const number=String(match.match_number??'').trim();
  if(number){text('MATCH',1028,62,{size:22,weight:600,color:GOLD,align:'right',track:5});text(number.startsWith('#')?number:'#'+number,1032,128,{size:104,weight:800,color:GOLD,align:'right',max:300})}
 
@@ -72,7 +72,7 @@ export async function exportPoster(players:PosterPlayer[],settings:PosterSetting
  const valid=(d:Date)=>!Number.isNaN(d.getTime());
  const date=valid(start)?start.toLocaleDateString('en-GB',{timeZone:'Asia/Qatar',weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase():'TBC';
  const time=(d:Date)=>d.toLocaleTimeString('en-US',{timeZone:'Asia/Qatar',hour:'numeric',minute:'2-digit'});
- const kickoff=valid(start)?(valid(end)?`${time(start)} – ${time(end)}`:time(start)):'TBC';
+ const kickoff=match.date_only?'TBC':valid(start)?(valid(end)?`${time(start)} – ${time(end)}`:time(start)):'TBC';
  roundedPath(52,206,976,84,18);ctx.fillStyle='rgba(255,255,255,.05)';ctx.fill();ctx.strokeStyle='rgba(212,175,55,.35)';ctx.lineWidth=1.5;ctx.stroke();
  [['DATE',date],['KICK-OFF',kickoff],['VENUE',String(match.venue??'').toUpperCase()||'TBC']].forEach(([label,value],i)=>{
   const cx=52+976/6*(1+2*i);

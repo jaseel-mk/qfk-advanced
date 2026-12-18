@@ -5,15 +5,20 @@ import {api,type Session} from './api-client';
 import './operations.css';
 import {ManagementFeatures,Notifications,exportCsv} from './management-features';
 
-import {LogOut,Menu,CalendarDays,Users,Shield,Trophy,Wallet,ChartColumn,Vote,Megaphone} from 'lucide-react';
+import {PlayersPanel,TeamMaker} from './team-maker';
 
-const sectionIcons={Matches:CalendarDays,Members:Users,Teams:Shield,Tournaments:Trophy,Finance:Wallet,Statistics:ChartColumn,Polls:Vote,Announcements:Megaphone};
+import {LogOut,Menu,CalendarDays,Users,Shield,Trophy,Wallet,ChartColumn,Vote,Megaphone,Contact,Shuffle} from 'lucide-react';
+
+export const sectionIcons={Matches:CalendarDays,Members:Users,Players:Contact,'Team maker':Shuffle,Teams:Shield,Tournaments:Trophy,Finance:Wallet,Statistics:ChartColumn,Polls:Vote,Announcements:Megaphone};
 
 
 
-export const sections=['Matches','Members','Teams','Tournaments','Finance','Statistics','Polls','Announcements'] as const;
+export const sections=['Matches','Members','Players','Team maker','Teams','Tournaments','Finance','Statistics','Polls','Announcements'] as const;
 
 export type Section=typeof sections[number];
+// Sections only organisers and admins can see; Players and Team maker render their own screens.
+const MANAGE_ONLY:Section[]=['Members','Players','Team maker'];
+const CUSTOM:Section[]=['Players','Team maker'];
 
 export type Row=Record<string,unknown>;
 
@@ -60,7 +65,7 @@ export function Operations({session,section,onSection,brand,onHome,onLogin,onCom
 
  const admin=Boolean(session&&['ADMIN','SUPER_ADMIN'].includes(session.role));
 
- const permitted=Boolean(session&&(section!=='Members'||manage)&&(section!=='Finance'||admin));
+ const permitted=Boolean(session&&(!MANAGE_ONLY.includes(section)||manage)&&(section!=='Finance'||admin));
 
  const [rows,setRows]=useState<Row[]>([]);const [members,setMembers]=useState<Row[]>([]);const [teams,setTeams]=useState<Row[]>([]);const [matches,setMatches]=useState<Row[]>([]);
 
@@ -72,7 +77,7 @@ export function Operations({session,section,onSection,brand,onHome,onLogin,onCom
 
  useEffect(()=>{
 
-  if(!permitted){setLoading(false);return;}let active=true;setLoading(true);setError('');
+  if(!permitted||CUSTOM.includes(section)){setLoading(false);return;}let active=true;setLoading(true);setError('');
 
   async function load(){
 
@@ -139,13 +144,13 @@ export function Operations({session,section,onSection,brand,onHome,onLogin,onCom
 
   Statistics:[['full_name','Player'],['appearances','Appearances'],['goals','Goals'],['assists','Assists'],['attendance_percent','Attendance %']],
 
-  Polls:[],Announcements:[]
+  Polls:[],Announcements:[],Players:[],'Team maker':[]
 
  };
 
- return <div className="portal-page ops-portal" style={{'--ops-header-height':`${headerHeight}px`} as CSSProperties}><header ref={headerRef} className="portal-nav">{brand}<div><Notifications/>{manage&&onCommand&&<button className="secondary" onClick={onCommand}>Command Center</button>}<button className="secondary" onClick={onHome}>Home</button>{session&&<button className="secondary" onClick={()=>{api.logout();onHome()}}><LogOut size={16}/>Logout</button>}</div></header><main className="ops-main"><aside className={'ops-sidebar'+(menuOpen?' is-open':'')} onPointerEnter={e=>{if(e.pointerType==='mouse')setMenuOpen(true)}} onPointerLeave={e=>{if(e.pointerType==='mouse')setMenuOpen(false)}} onFocus={e=>{if(e.target.matches(':focus-visible'))setMenuOpen(true)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenuOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setMenuOpen(false)}}><button className="ops-menu-toggle" aria-label={menuOpen?'Collapse menu':'Expand menu'} aria-expanded={menuOpen} aria-controls="ops-section-menu" onClick={()=>setMenuOpen(x=>!x)}><Menu size={21}/><span>QFK menu</span></button><nav id="ops-section-menu" className="ops-nav" aria-label="QFK sections">{sections.filter(s=>s!=='Members'||manage).filter(s=>s!=='Finance'||admin).map(s=>{const Icon=sectionIcons[s];return <button key={s} aria-label={s} aria-current={s===section?'page':undefined} title={menuOpen?undefined:s} className={s===section?'active':''} onClick={()=>{if(s===section){setRefresh(x=>x+1);return;}setRows([]);setSelected(null);setEdit(null);setNotice('');setLoading(true);onSection(s);if(window.matchMedia('(hover: none)').matches)setMenuOpen(false)}}><Icon size={21} aria-hidden="true"/><span>{s}</span></button>})}</nav></aside><div className="ops-heading"><div><small>QFK COMMUNITY</small><h1>{section}</h1><p>{section==='Finance'?'Manually recorded income and expenses in QAR.':section==='Statistics'?'Goals, assists and attendance from saved match records.':'Manage your community records in one place.'}</p></div>{permitted&&<button className="secondary" disabled={loading||busy} onClick={()=>setRefresh(x=>x+1)}>Refresh</button>}</div>
+ return <div className="portal-page ops-portal" style={{'--ops-header-height':`${headerHeight}px`} as CSSProperties}><header ref={headerRef} className="portal-nav">{brand}<div><Notifications/>{manage&&onCommand&&<button className="secondary" onClick={onCommand}>Command Center</button>}<button className="secondary" onClick={onHome}>Home</button>{session&&<button className="secondary" onClick={()=>{api.logout();onHome()}}><LogOut size={16}/>Logout</button>}</div></header><main className="ops-main"><aside className={'ops-sidebar'+(menuOpen?' is-open':'')} onPointerEnter={e=>{if(e.pointerType==='mouse')setMenuOpen(true)}} onPointerLeave={e=>{if(e.pointerType==='mouse')setMenuOpen(false)}} onFocus={e=>{if(e.target.matches(':focus-visible'))setMenuOpen(true)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenuOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setMenuOpen(false)}}><button className="ops-menu-toggle" aria-label={menuOpen?'Collapse menu':'Expand menu'} aria-expanded={menuOpen} aria-controls="ops-section-menu" onClick={()=>setMenuOpen(x=>!x)}><Menu size={21}/><span>QFK menu</span></button><nav id="ops-section-menu" className="ops-nav" aria-label="QFK sections">{sections.filter(s=>!MANAGE_ONLY.includes(s)||manage).filter(s=>s!=='Finance'||admin).map(s=>{const Icon=sectionIcons[s];return <button key={s} aria-label={s} aria-current={s===section?'page':undefined} title={menuOpen?undefined:s} className={s===section?'active':''} onClick={()=>{if(s===section){setRefresh(x=>x+1);return;}setRows([]);setSelected(null);setEdit(null);setNotice('');setLoading(true);onSection(s);if(window.matchMedia('(hover: none)').matches)setMenuOpen(false)}}><Icon size={21} aria-hidden="true"/><span>{s}</span></button>})}</nav></aside><div className="ops-heading"><div><small>QFK COMMUNITY</small><h1>{section}</h1><p>{section==='Players'?'Permanent player profiles: positions, level and skills used for team balancing.':section==='Team maker'?'Pick available players and build balanced teams without creating a match.':section==='Finance'?'Manually recorded income and expenses in QAR.':section==='Statistics'?'Goals, assists and attendance from saved match records.':'Manage your community records in one place.'}</p></div>{permitted&&!CUSTOM.includes(section)&&<button className="secondary" disabled={loading||busy} onClick={()=>setRefresh(x=>x+1)}>Refresh</button>}</div>
 
- {!session?<section className="ops-empty"><h2>Member login required</h2><button className="primary" onClick={onLogin}>Log in</button></section>:!permitted?<section className="ops-empty"><h2>Admin access required</h2><p>This section is restricted to authorized accounts.</p></section>:<>
+ {!session?<section className="ops-empty"><h2>Member login required</h2><button className="primary" onClick={onLogin}>Log in</button></section>:!permitted?<section className="ops-empty"><h2>Admin access required</h2><p>This section is restricted to authorized accounts.</p></section>:section==='Players'?<PlayersPanel key={refresh}/>:section==='Team maker'?<TeamMaker key={refresh}/>:<>
 
  {error&&<div className="form-error" role="alert">{error}<button className="secondary" onClick={()=>setRefresh(x=>x+1)}>Retry</button></div>}{notice&&<div className="status-message success" role="status">{notice}</div>}
 
