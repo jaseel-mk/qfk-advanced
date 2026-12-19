@@ -188,3 +188,58 @@ html body .team-mark,html body .team-mark-v2{background:linear-gradient(160deg,v
 html body .team-mark span{color:var(--wine)!important}
 .capacity,.capacity *{color:var(--sub)!important}
 html body .cc-redesign .cc-tabs button.primary:hover:not(:disabled),html body .cc-redesign .cc-tabs button:hover:not(:disabled){background:transparent!important;color:var(--gold2)!important;filter:none!important}
+
+/* ===== Usability and small-screen fixes ===== */
+/* Disabled buttons must look disabled (closed registrations, saving, etc.). */
+html body :is(.portal-page,.public,.app-shell,.cc-modal-backdrop) button:disabled{opacity:.42!important;cursor:not-allowed!important;filter:grayscale(.5)}
+/* Readable text on the dark background. */
+html body .back-login{color:var(--gold2)!important}
+html body .cc-entry-preview b{color:var(--gold2)!important;font-size:11px}
+html body .ops-sidebar button:hover{background:#1f1b22!important}
+.game-empty{color:var(--sub);padding:12px 0;margin:0}
+@media(min-width:701px){html body .ops-create{margin-left:0}}
+/* Notifications open under the header at the right edge, never off screen. */
+@media(min-width:701px){html body .notification-panel{position:fixed;top:calc(var(--ops-header-height,78px) + 6px);right:16px;left:auto;width:min(380px,calc(100vw - 32px))}}
+
+/* Phones and small tablets */
+@media(max-width:700px){
+ /* The header scrolls away instead of covering a third of the screen, and its buttons are compact. */
+ html body .ops-portal>.portal-nav{position:static}
+ html body .portal-nav{gap:8px!important;padding:10px 12px!important;min-height:0!important}
+ html body .portal-nav>div{gap:6px!important;flex-wrap:wrap;justify-content:flex-start!important}
+ html body .portal-nav :is(.secondary,.primary){padding:8px 12px!important;font-size:10.5px!important;letter-spacing:.08em!important;min-height:36px}
+ html body .portal-nav .brand img{width:44px;height:44px}
+ /* Section menu: a sticky, swipeable row with labels instead of a narrow icon rail that squeezes every page. */
+ html body .ops-main{padding-left:12px!important;padding-right:12px!important}
+ html body .ops-sidebar{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;width:auto!important;margin:0 -12px 14px;padding:6px 10px!important;z-index:35;border-right:0!important;border-bottom:1px solid var(--hair)!important;box-shadow:0 6px 18px #0008!important;overflow:visible!important;background:rgba(9,8,10,.96)!important;backdrop-filter:blur(8px)}
+ html body .ops-sidebar .ops-menu-toggle{display:none!important}
+ html body .ops-sidebar .ops-nav{flex-direction:row!important;overflow-x:auto!important;gap:6px!important;padding:2px 0!important;scrollbar-width:none;scroll-snap-type:x proximity}
+ html body .ops-sidebar .ops-nav::-webkit-scrollbar{display:none}
+ html body .ops-sidebar .ops-nav button{width:auto!important;min-height:40px!important;padding:8px 13px!important;gap:8px!important;font-size:13px;scroll-snap-align:start;border:1px solid var(--hair)!important}
+ html body .ops-sidebar button span{opacity:1!important;pointer-events:auto}
+ html body .ops-sidebar .ops-nav button svg{width:17px;height:17px}
+ /* Public header shows "Member login" as words, not just an arrow. */
+ html body .public-nav .nav-login{font-size:11px!important;padding:9px 14px!important}
+ /* Comfortable tap targets for filter chips. */
+ html body :is(.tm-chips,.lx-filters) button{min-height:36px}
+}
+
+/* Record tables become one card per row on phones and small tablets: no sideways scrolling, no squeezed columns. */
+@media(max-width:860px){
+ html body .ops-cards table,html body .ops-cards tbody,html body .ops-cards tr,html body .ops-cards td{display:block;width:100%}
+ html body .ops-cards thead{display:none}
+ html body .ops-cards tr{padding:12px 14px;border-bottom:1px solid var(--hair)}
+ html body .ops-cards td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0!important;border:0!important;text-align:right;overflow-wrap:anywhere}
+ html body .ops-cards td::before{content:attr(data-label);color:var(--sub);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;text-align:left;flex-shrink:0}
+ html body .ops-cards td:first-child{font-weight:600;font-size:15px}
+ html body .ops-cards td.ops-row-actions{justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:10px!important}
+ html body .ops-cards td.ops-row-actions::before{content:none}
+}
+@media(max-width:860px){
+ /* Lineup team cards: smaller shirt and rating so team names are not cut short. */
+ html body .lx-team-card .lx-shirt{width:40px;height:40px}
+ html body .lx-team-card strong{font-size:17px}
+ html body .lx-power b{font-size:28px}
+ html body .lx-power small{font-size:9px}
+}
+.cc-hint{align-self:center;max-width:260px;font-size:.82rem;color:var(--muted,#b8b2a0);line-height:1.35}

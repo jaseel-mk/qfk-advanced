@@ -50,7 +50,10 @@ export function Form({title,fields,initial={},onSave,onCancel,busy}:{title:strin
 
 }
 
-export function Table({rows,columns,actions}:{rows:Row[];columns:[string,string][];actions?:(row:Row)=>ReactNode}){return !rows.length?<p className="ops-empty">No records yet.</p>:<div className="ops-table"><table><thead><tr>{columns.map(([k,label])=><th key={k}>{label}</th>)}{actions&&<th>Actions</th>}</tr></thead><tbody>{rows.map((r,i)=><tr key={text(r,'id')||text(r,'member_id')||i}>{columns.map(([k])=><td key={k}>{typeof r[k]==='boolean'?(r[k]?'Yes':'No'):text(r,k)||'—'}</td>)}{actions&&<td className="ops-row-actions">{actions(r)}</td>}</tr>)}</tbody></table></div>}
+// Codes such as REGISTRATION_OPEN read as "Registration open"; ISO timestamps as a Qatar date and time.
+const CODES=new Set('DRAFT OPEN FULL CONFIRMED COMPLETED CANCELLED PAID PENDING WAIVED REFUNDED PRESENT ABSENT EXCUSED INCOME EXPENSE MEMBER ADMIN ORGANIZER PLAYER CAPTAIN COACH WAITLIST PUBLISHED ARCHIVED IMPORTANT NORMAL FRIENDLY PRACTICE INTERNAL EXTERNAL TOURNAMENT GOALKEEPER DEFENDER MIDFIELDER FORWARD UTILITY'.split(' '));
+const cell=(v:unknown)=>typeof v==='boolean'?(v?'Yes':'No'):v==null||v===''?'—':typeof v==='string'&&(/^[A-Z]+(_[A-Z]+)+$/.test(v)||CODES.has(v))?v.charAt(0)+v.slice(1).toLowerCase().replaceAll('_',' '):typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)?time(v):String(v);
+export function Table({rows,columns,actions}:{rows:Row[];columns:[string,string][];actions?:(row:Row)=>ReactNode}){return !rows.length?<p className="ops-empty">No records yet.</p>:<div className="ops-table ops-cards"><table><thead><tr>{columns.map(([k,label])=><th key={k}>{label}</th>)}{actions&&<th>Actions</th>}</tr></thead><tbody>{rows.map((r,i)=><tr key={text(r,'id')||text(r,'member_id')||i}>{columns.map(([k,label])=><td key={k} data-label={label}>{cell(r[k])}</td>)}{actions&&<td className="ops-row-actions">{actions(r)}</td>}</tr>)}</tbody></table></div>}
 
 
 
@@ -74,6 +77,8 @@ export function Operations({session,section,onSection,brand,onHome,onLogin,onCom
  const [edit,setEdit]=useState<Row|null>(null);const [selected,setSelected]=useState<Row|null>(null);const [detail,setDetail]=useState<Row[]>([]);const [enrolled,setEnrolled]=useState<Row[]>([]);const [standing,setStanding]=useState<Row[]>([]);const [summary,setSummary]=useState<Row>({});const [detailLoading,setDetailLoading]=useState(false);
 
  useEffect(()=>{setEdit(null);setSelected(null);setNotice('');setSearch('');setFilter('ALL');setPollEdit(null);},[section]);
+ // On phones the section menu is a swipeable row: keep the current section in view.
+ useEffect(()=>{document.querySelector('.ops-nav button.active')?.scrollIntoView({inline:'center',block:'nearest'})},[section]);
 
  useEffect(()=>{
 
