@@ -19,7 +19,8 @@ export function CommandCenter({session,brand,onBack}:{session:Session|null;brand
  const roster=data?.roster??[],confirmed=roster.filter(r=>r.status==='CONFIRMED'),closed=['COMPLETED','CANCELLED'].includes(String(data?.match.status));
  const [selected,setSelected]=useState<string[]>([]);
  useEffect(()=>{setSelected([]);setActionPlayer(null)},[id]);
- const visibleRoster=roster.filter(r=>String(r.player_name).toLowerCase().includes(search.toLowerCase()));
+ const rank=(r:Row)=>({CONFIRMED:0,WAITLIST:1}[String(r.status)]??2);
+ const visibleRoster=roster.filter(r=>String(r.player_name).toLowerCase().includes(search.toLowerCase())).sort((x,y)=>rank(x)-rank(y));
  const selectedPlayers=roster.filter(r=>selected.includes(String(r.id)));
  const allVisibleSelected=visibleRoster.length>0&&visibleRoster.every(r=>selected.includes(String(r.id)));
  async function bulkUpdate(action:'paid'|'excused'|'cancel'){
