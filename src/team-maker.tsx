@@ -53,8 +53,9 @@ export function PlayersPanel(){
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[edit,setEdit]=useState<Row|null>(null);
  const [search,setSearch]=useState(''),[line,setLine]=useState('ALL'),[showInactive,setShowInactive]=useState(false),[refresh,setRefresh]=useState(0);
  useEffect(()=>{let active=true;setLoading(true);api.operations<Row[]>('/operations/players').then(x=>{if(active){setRows(x);setError('')}}).catch(e=>{if(active)setError(message(e,'Unable to load players.'))}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[refresh]);
+ // Checked before saving, so the form can show the message (an error thrown later is lost).
+ function check(data:Row){if(data.secondaryPosition&&data.secondaryPosition===data.primaryPosition)throw new Error('Second preference must differ from the first.')}
  async function save(data:Row){
-  if(data.secondaryPosition&&data.secondaryPosition===data.primaryPosition)throw new Error('Second preference must differ from the first.');
   setBusy(true);setError('');setNotice('');
   try{await api.operations(edit?.id?`/operations/players/${edit.id}`:'/operations/players',edit?.id?'PUT':'POST',toBody(data));setNotice(edit?.id?'Player updated.':'Player saved.');setEdit(null);setRefresh(x=>x+1)}
   catch(e){setError(message(e,'Unable to save player.'))}finally{setBusy(false)}
@@ -64,22 +65,22 @@ export function PlayersPanel(){
  return <section className="tm">
   {error&&<div className="form-error" role="alert">{error}</div>}{notice&&<div className="status-message success" role="status">{notice}</div>}
   <div className="tm-intro"><p>Players are saved permanently. Team maker uses each player's first and second position, overall level and skills to build balanced teams.{incomplete>0&&<> <strong>{incomplete} active {incomplete===1?'player has':'players have'} no position or level yet.</strong></>}</p>{!edit&&<button className="primary" onClick={()=>setEdit({active:true})}><UserPlus size={16}/>Add player</button>}</div>
-  {edit&&<Form key={text(edit,'id')||'new'} title={edit.id?'Edit player':'Add player'} fields={playerFields} initial={edit} busy={busy} onCancel={()=>setEdit(null)} onSave={d=>void save(d)}/>}
+  {edit&&<Form key={text(edit,'id')||'new'} title={edit.id?'Edit player':'Add player'} fields={playerFields} initial={edit} busy={busy} onCancel={()=>setEdit(null)} onSave={d=>{check(d);void save(d)}}/>}
   <div className="tm-toolbar">
    <label className="tm-search"><Search size={15}/><input aria-label="Search players" placeholder="Search players…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
    <div className="tm-chips" role="group" aria-label="Filter by first position">{[['ALL','All'],...LINES.map(([k])=>[k,SHORT[k]]),['NONE','Not set']].map(([k,l])=><button key={k} aria-pressed={line===k} className={line===k?'on':''} onClick={()=>setLine(k)}>{l}</button>)}</div>
    <label className="tm-check"><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/>Show inactive</label>
   </div>
   {loading?<div className="loading-card">Loading players…</div>:!shown.length?<p className="ops-empty">{rows.length?'No players match this filter.':'No players yet. Add your first player.'}</p>:
-  <div className="ops-table tm-table"><table><thead><tr><th>Player</th><th>Positions</th><th>Level</th><th>Skills</th><th>Strength</th><th>Foot</th><th>Team sheets</th><th>Actions</th></tr></thead><tbody>
+  <div className="ops-table ops-cards tm-table"><table><thead><tr><th>Player</th><th>Positions</th><th>Level</th><th>Skills</th><th>Strength</th><th>Foot</th><th>Team sheets</th><th>Actions</th></tr></thead><tbody>
    {shown.map(r=><tr key={text(r,'id')} className={r.active===false?'tm-inactive':''}>
     <td><strong>{text(r,'full_name')}</strong>{r.nickname?<small className="tm-sub"> “{text(r,'nickname')}”</small>:null}{r.active===false&&<small className="tm-sub"> · inactive</small>}</td>
-    <td><Positions r={r}/></td>
-    <td><b className="tm-level">{r.rating==null?'–':String(r.rating)}</b></td>
-    <td><Skills r={r}/></td>
-    <td>{playerStrength(r).toFixed(1)}</td>
-    <td>{text(r,'preferred_foot').toLowerCase()||'—'}</td>
-    <td>{text(r,'team_sheets')||'0'}</td>
+    <td data-label="Positions"><Positions r={r}/></td>
+    <td data-label="Level"><b className="tm-level">{r.rating==null?'–':String(r.rating)}</b></td>
+    <td data-label="Skills"><Skills r={r}/></td>
+    <td data-label="Strength">{playerStrength(r).toFixed(1)}</td>
+    <td data-label="Foot">{text(r,'preferred_foot').toLowerCase()||'—'}</td>
+    <td data-label="Team sheets">{text(r,'team_sheets')||'0'}</td>
     <td className="ops-row-actions"><button className="secondary" disabled={busy} onClick={()=>{setEdit(toForm(r));window.scrollTo({top:0,behavior:'smooth'})}}><Pencil size={14}/>Edit</button></td>
    </tr>)}
   </tbody></table></div>}
