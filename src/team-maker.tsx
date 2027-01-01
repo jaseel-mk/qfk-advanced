@@ -111,7 +111,7 @@ export function TeamMaker(){
  if(draft)return <SheetEditor draft={draft} players={players} onPlayers={setPlayers} onCancel={()=>setDraft(null)} onSaved={id=>{setDraft(null);setRefresh(x=>x+1);setOpen(id)}}/>;
  return <section className="tm">
   {error&&<div className="form-error" role="alert">{error}</div>}
-  <div className="tm-intro"><p>Make teams without creating a match. Tick who is available, then press <strong>Smart balance</strong>: the strongest remaining player goes to the weaker team and the next player of similar level goes to the other side, keepers split first.</p><button className="primary" disabled={busy||loading} onClick={()=>setDraft({name:'Teams · '+nice(today()),playedOn:today(),venue:'',memberIds:[]})}><Plus size={16}/>New team sheet</button></div>
+  <div className="tm-intro"><p>Make teams without creating a match. Tick who is available, then press <strong>Smart balance</strong>: the strongest remaining player goes to the weaker team and the next player of similar level goes to the other side, keepers split first. Press <strong>Another balanced team</strong> to see other splits that are just as fair.</p><button className="primary" disabled={busy||loading} onClick={()=>setDraft({name:'Teams · '+nice(today()),playedOn:today(),venue:'',memberIds:[]})}><Plus size={16}/>New team sheet</button></div>
   {loading?<div className="loading-card">Loading team sheets…</div>:!sheets.length?<div className="ops-empty tm-empty"><Users size={28}/><h2>No team sheets yet</h2><p>Create one, pick the available players, and balance the teams in a click.</p></div>:
   <div className="tm-sheets">{sheets.map(s=><article key={text(s,'id')} className="tm-sheet">
    <small>{nice(text(s,'played_on'))}</small>

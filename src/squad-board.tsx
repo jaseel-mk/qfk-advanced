@@ -1,9 +1,9 @@
 import {useEffect,useId,useMemo,useState} from 'react';
-import {balanceTeams,DEFAULT_RATING,effectiveStrength,fillSlots,formationSlots} from './lineup-positions';
+import {balancedOptions,DEFAULT_RATING,effectiveStrength,fillSlots,formationSlots,splitKey} from './lineup-positions';
 import {exportPoster} from './lineup-poster';
 import {KEEPER_KIT,KIT_FONT,SHIRT_BODY,SHIRT_COLLAR,SHIRT_CUFFS,inkOn,shade,trimOn} from './lineup-kit';
 import {api} from './api-client';
-import {Download,RotateCcw,Save,Scale,Search,Settings as SettingsIcon,X} from 'lucide-react';
+import {Download,RotateCcw,Save,Scale,Search,Settings as SettingsIcon,Shuffle,X} from 'lucide-react';
 import type {Row} from './operations';
 import './lineup-builder.css';
 
@@ -63,6 +63,8 @@ export function SquadBoard({match,matchId,sheetId,players,busy,onSaved}:Props){
  const [dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[loading,setLoading]=useState(true),[exporting,setExporting]=useState(false);
  const [error,setError]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState('ALL'),[poster,setPoster]=useState('');
  const [custom,setCustom]=useState({HOME:'',AWAY:''});
+ // Balanced splits for the current players, levels and formations; worked out when a balance button is pressed.
+ const [balanced,setBalanced]=useState<{source:string;options:Player[][];at:number}|null>(null);
  const playerSnapshot=JSON.stringify(players);
  const upright=usePhone();
 
@@ -93,6 +95,21 @@ export function SquadBoard({match,matchId,sheetId,players,busy,onSaved}:Props){
 
  function update(next:Player[]){setList(next);setDirty(true);setError('')}
  function formation(side:string,value:string,base=list){const {assigned,remaining}=fillSlots(base.filter(p=>p.side===side&&p.starter),formationSlots(value,side));const mapped=new Map([...assigned,...remaining.map(p=>({...p,starter:false}))].map(p=>[p.registrationId,p]));return base.map(p=>mapped.get(p.registrationId)??p)}
+ const balanceSource=JSON.stringify([settings.homeFormation,settings.awayFormation,list.map(p=>[p.registrationId,p.preferredPosition,p.secondaryPosition,p.rating,p.attack,p.defence,p.passing,p.fitness,p.canPlayGoalkeeper])]);
+ const current=balanced?.source===balanceSource?balanced:null,split=splitKey(list);
+ // Shown only while the board still holds that option, not after players are moved by hand.
+ const showing=current&&splitKey(current.options[current.at])===split?current:null;
+ function balance(other:boolean){
+  const options=current?.options??balancedOptions(list,settings.homeFormation,settings.awayFormation);
+  let at=0;
+  if(other){
+   const on=options.findIndex(o=>splitKey(o)===split);
+   at=((on>=0?on:current?.at??-1)+1)%options.length;
+  }
+  const shirts=new Map(list.map(p=>[p.registrationId,p.shirtNumber]));
+  setBalanced({source:balanceSource,options,at});setSelected(null);
+  update(options[at].map(p=>({...p,shirtNumber:shirts.get(p.registrationId)??p.shirtNumber})));
+ }
  function place(id:string,target:Target){
   const mover=list.find(p=>p.registrationId===id);if(!mover||disabled)return;
   let next:Player[];
@@ -167,7 +184,9 @@ export function SquadBoard({match,matchId,sheetId,players,busy,onSaved}:Props){
   <div className="lx-body">
    <aside className="lx-pool">
     <div className="lx-pool-head"><h3>Squad pool</h3><span>{waiting} waiting</span></div>
-    <button className="lx-btn maroon wide" disabled={disabled||!list.length} onClick={()=>{update(balanceTeams(list,settings.homeFormation,settings.awayFormation));setSelected(null)}}><Scale size={17}/>Smart balance</button>
+    <button className="lx-btn maroon wide" disabled={disabled||!list.length} onClick={()=>balance(false)}><Scale size={17}/>Smart balance</button>
+    <button className="lx-btn outline wide" disabled={disabled||list.length<2} onClick={()=>balance(true)}><Shuffle size={17}/>Another balanced team</button>
+    <p className="lx-option" role="status">{showing&&(showing.options.length>1?`Balanced option ${showing.at+1} of ${showing.options.length}`:'No other split of these players is as balanced.')}</p>
     <label className="lx-search"><Search size={15}/><input aria-label="Search players" placeholder="Search players…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
     <div className="lx-filters" role="group" aria-label="Filter by position">{FILTERS.map(f=><button key={f} aria-pressed={filter===f} className={filter===f?'on':''} onClick={()=>setFilter(f)}>{f==='ALL'?'All':SHORT[f]}</button>)}</div>
     <div className="lx-pool-list">
@@ -189,7 +208,7 @@ export function SquadBoard({match,matchId,sheetId,players,busy,onSaved}:Props){
       <label className="lx-num">Shirt<input type="number" min={1} max={99} disabled={disabled} value={picked.shirtNumber} onChange={e=>{const n=Number(e.target.value);if(n>=1&&n<=99)update(list.map(p=>p.registrationId===picked.registrationId?{...p,shirtNumber:n}:p))}}/></label>
       {picked.side!=='UNASSIGNED'&&<button className="lx-btn outline small" disabled={disabled} onClick={()=>place(picked.registrationId,null)}>Back to pool</button>}
       <button className="lx-icon" aria-label="Cancel selection" onClick={()=>setSelected(null)}><X size={18}/></button>
-     </>:<span className="lx-hint-text">Tap a player, then a spot on the pitch. Tap a placed player to move or rate them. Or press <strong>Smart balance</strong>.</span>}
+     </>:<span className="lx-hint-text">Tap a player, then a spot on the pitch. Tap a placed player to move or rate them. Or press <strong>Smart balance</strong>, then <strong>Another balanced team</strong> for a different split.</span>}
     </div>
 
     <div className="lx-controls">

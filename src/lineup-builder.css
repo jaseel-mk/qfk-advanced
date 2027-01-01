@@ -83,6 +83,8 @@
 .lx-pool-head { display: flex; justify-content: space-between; align-items: baseline; }
 .lx-pool-head h3 { margin: 0; font-size: 18px; color: var(--lx-text); }
 .lx-pool-head span { font-size: 13px; color: var(--lx-muted); }
+.lx-option { margin: 0; font-size: 13px; text-align: center; color: var(--lx-muted); }
+.lx-option:empty { display: none; }
 .lx-search { display: flex; align-items: center; gap: 8px; padding-left: 10px; border-radius: 10px; border: 1px solid var(--lx-edge); background: var(--lx-bg); color: var(--lx-muted); }
 .lx-search input { flex: 1; border: 0 !important; background: transparent !important; }
 .lx-filters { display: flex; flex-wrap: wrap; gap: 6px; }
