@@ -107,15 +107,20 @@ function seat<T extends Profiled>(team:T[],slots:FormationSlot[],keeper:T|undefi
  return {starters,bench,penalty:starters.reduce((n,x)=>n+positionPenalty(x.p,x.slot.position),0)};
 }
 
+type Draft<T>={slots:Record<Side,FormationSlot[]>;team:Record<Side,T[]>;keeperOf:Partial<Record<Side,T>>};
+const teamTotal=(team:Profiled[])=>team.reduce((n,p)=>n+strength(p),0);
+// Lower is better: the gap between the teams, plus a smaller charge for people out of their preferred lines.
+const draftCost=<T extends Profiled>({slots,team,keeperOf}:Draft<T>)=>Math.abs(teamTotal(team.HOME)-teamTotal(team.AWAY))+.35*SIDES.reduce((n,s)=>n+seat(team[s],slots[s],keeperOf[s]).penalty,0);
+
 /**
  * Pair-by-pair draft: the two best keepers go one to each side; then, strongest first, each pair of
  * near-equal players is split, the better one joining whichever team is currently weaker.
  * A final pass swaps similar players between the teams when that narrows the gap or puts people in their preferred lines.
  */
-export function balanceTeams<T extends Profiled>(players:T[],home:string,away:string):T[]{
+function draftTeams<T extends Profiled>(players:T[],home:string,away:string):Draft<T>{
  const slots:Record<Side,FormationSlot[]>={HOME:formationSlots(home,'HOME'),AWAY:formationSlots(away,'AWAY')};
  const team:Record<Side,T[]>={HOME:[],AWAY:[]};
- const total=(side:Side)=>team[side].reduce((n,p)=>n+strength(p),0);
+ const total=(side:Side)=>teamTotal(team[side]);
  const weaker=():Side=>{const a=total('HOME'),b=total('AWAY');return a<b||(a===b&&team.HOME.length<=team.AWAY.length)?'HOME':'AWAY'};
  const keepers=[...players].filter(p=>keeperChoice(p)>0).sort((a,b)=>keeperChoice(b)-keeperChoice(a)||strength(b)-strength(a)).slice(0,2);
  const keeperOf:Partial<Record<Side,T>>={};
@@ -125,7 +130,7 @@ export function balanceTeams<T extends Profiled>(players:T[],home:string,away:st
   const first=weaker();team[first].push(rest[i]);
   if(rest[i+1])team[first==='HOME'?'AWAY':'HOME'].push(rest[i+1]);
  }
- const cost=()=>Math.abs(total('HOME')-total('AWAY'))+.35*SIDES.reduce((n,s)=>n+seat(team[s],slots[s],keeperOf[s]).penalty,0);
+ const cost=()=>draftCost({slots,team,keeperOf});
  for(let round=0;round<40;round++){
   let best=cost(),swap:[number,number]|null=null;
   team.HOME.forEach((a,i)=>team.AWAY.forEach((b,j)=>{
@@ -136,6 +141,10 @@ export function balanceTeams<T extends Profiled>(players:T[],home:string,away:st
   if(!swap)break;
   const [i,j]=swap as [number,number];[team.HOME[i],team.AWAY[j]]=[team.AWAY[j],team.HOME[i]];
  }
+ return {slots,team,keeperOf};
+}
+// Put a draft on the pitch, keeping the original player order.
+function layOut<T extends Profiled>(players:T[],{slots,team,keeperOf}:Draft<T>):T[]{
  const placed=new Map<string,T>();
  for(const s of SIDES){
   const {starters,bench}=seat(team[s],slots[s],keeperOf[s]);
@@ -143,4 +152,54 @@ export function balanceTeams<T extends Profiled>(players:T[],home:string,away:st
   bench.forEach(p=>placed.set(p.registrationId,{...p,side:s,starter:false}));
  }
  return players.map(p=>placed.get(p.registrationId)??p);
+}
+export const balanceTeams=<T extends Profiled>(players:T[],home:string,away:string):T[]=>layOut(players,draftTeams(players,home,away));
+
+/** Who plays with whom, ignoring which of the two teams is called home. Null until everyone is on a team. */
+export function splitKey(players:Positioned[]):string|null{
+ if(!players.length||players.some(p=>p.side!=='HOME'&&p.side!=='AWAY'))return null;
+ const ids=[...players].sort((a,b)=>a.registrationId<b.registrationId?-1:1);
+ return ids.map(p=>p.side===ids[0].side?'1':'0').join('');
+}
+// How many players change teams between two splits, whichever way round the teams are named.
+function splitDistance(a:string,b:string){const n=[...a].filter((c,i)=>c!==b[i]).length;return Math.min(n,a.length-n)}
+// The gap shown on the scoreboard: average effective strength of each team's starters.
+function startersGap<T extends Profiled>({slots,team,keeperOf}:Draft<T>){
+ const [a,b]=SIDES.map(s=>{const {starters}=seat(team[s],slots[s],keeperOf[s]);return starters.length?starters.reduce((n,x)=>n+effectiveStrength(x.p,x.slot.position),0)/starters.length:0});
+ return Math.abs(a-b);
+}
+
+/**
+ * Smart balance first, then other splits of the same players that are about as even.
+ * Each alternative trades a few similar-level players between the teams (keepers stay split), and is kept only
+ * if it stays close to the Smart balance score. Clearly different splits are preferred over one-player changes.
+ * The same players always give the same list.
+ */
+export function balancedOptions<T extends Profiled>(players:T[],home:string,away:string,limit=6):T[][]{
+ const base=draftTeams(players,home,away),{slots,team,keeperOf}=base,first=layOut(players,base),firstKey=splitKey(first);
+ if(!firstKey)return [first];
+ const maxCost=draftCost(base)+.75,maxGap=Math.max(.3,startersGap(base)),gap=teamTotal(team.HOME)-teamTotal(team.AWAY);
+ const pairs=team.HOME.flatMap((a,i)=>team.AWAY.flatMap((b,j)=>a===keeperOf.HOME||b===keeperOf.AWAY||Math.abs(strength(a)-strength(b))>1.5?[]:[{i,j,shift:2*(strength(b)-strength(a))}]));
+ if(!pairs.length)return [first];
+ let seed=1;const random=(n:number)=>{seed=(seed*48271)%2147483647;return seed%n};
+ const maxTrades=Math.max(1,Math.ceil(Math.min(team.HOME.length,team.AWAY.length)/2));
+ const tried=new Set([firstKey]),found:{key:string;cost:number;lineup:T[]}[]=[];
+ for(let n=0;n<6000&&found.length<150;n++){
+  const trades:typeof pairs=[];
+  for(let k=1+random(maxTrades);k>0;k--){const t=pairs[random(pairs.length)];if(!trades.some(x=>x.i===t.i||x.j===t.j))trades.push(t)}
+  if(Math.abs(gap+trades.reduce((sum,t)=>sum+t.shift,0))>maxCost)continue;
+  const next:Draft<T>={slots,keeperOf,team:{HOME:[...team.HOME],AWAY:[...team.AWAY]}};
+  for(const {i,j} of trades){next.team.HOME[i]=team.AWAY[j];next.team.AWAY[j]=team.HOME[i]}
+  const side=new Map(SIDES.flatMap(s=>next.team[s].map(p=>[p.registrationId,s] as const)));
+  const key=splitKey(players.map(p=>({...p,side:side.get(p.registrationId)!})))!;
+  if(tried.has(key))continue;
+  tried.add(key);
+  const cost=draftCost(next);
+  if(cost<=maxCost&&startersGap(next)<=maxGap)found.push({key,cost,lineup:layOut(players,next)});
+ }
+ found.sort((a,b)=>a.cost-b.cost);
+ const chosen=[{key:firstKey,lineup:first}];
+ for(let apart=Math.max(2,Math.floor(players.length/3));apart>0&&chosen.length<limit;apart--)
+  for(const option of found)if(chosen.length<limit&&chosen.every(c=>splitDistance(c.key,option.key)>=apart))chosen.push(option);
+ return chosen.map(c=>c.lineup);
 }
